@@ -81,10 +81,10 @@ app.whenReady().then(async () => {
             lBadge.textContent = 'Synced LRC';
             lBadge.className = 'lyrics-badge tag-sage';
             document.getElementById('lyrics-scroll-area').innerHTML = \`
-                <div class="lyric-line past">I been tryna call, I been on my own for long enough</div>
-                <div class="lyric-line active">I said, ooh, I'm blinded by the lights</div>
-                <div class="lyric-line">No, I can't sleep until I feel your touch</div>
-                <div class="lyric-line">I said, ooh, I'm drowning in the night</div>
+                <div class="lyric-line synced-clickable past dist-1">I been tryna call, I been on my own for long enough</div>
+                <div class="lyric-line synced-clickable active">I said, ooh, I'm blinded by the lights</div>
+                <div class="lyric-line synced-clickable dist-1">No, I can't sleep until I feel your touch</div>
+                <div class="lyric-line synced-clickable dist-2">I said, ooh, I'm drowning in the night</div>
             \`;
 
             // Header Telemetry (Charging Wattage + Wi-Fi/Earbuds with SVG micro-icons)

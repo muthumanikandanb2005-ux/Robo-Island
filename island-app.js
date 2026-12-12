@@ -63,6 +63,9 @@ const btnVolDown = document.getElementById('btn-voldown');
 const btnVolUp = document.getElementById('btn-volup');
 const lyricsStatusBadge = document.getElementById('lyrics-status-badge');
 const lyricsScrollArea = document.getElementById('lyrics-scroll-area');
+const btnSyncMinus = document.getElementById('btn-sync-minus');
+const btnSyncPlus = document.getElementById('btn-sync-plus');
+const syncOffsetLabel = document.getElementById('sync-offset-label');
 
 // Stats DOM
 const ramPercent = document.getElementById('ram-percent');
@@ -122,6 +125,8 @@ let isPinned = false;
 let currentMediaState = null;
 let anchorPlayPosition = 0;
 let anchorTimestamp = performance.now();
+let lastReportedPos = -1;
+let hasLivePosition = false;
 let localDuration = 0;
 let isPlaying = false;
 let isScrubbing = false;
@@ -134,7 +139,9 @@ let waveAnimFrameId = null;
 
 // Lyrics State
 let currentLyricsData = null;
+let timedLyricsCache = [];
 let activeLyricIndex = -1;
+let lyricsSyncOffset = 0;
 let isTheaterLyrics = false;
 
 // Hardware Banner Timer
@@ -230,6 +237,7 @@ function expandIsland() {
     miniEyes.pause();
     largeEyes.resume();
     if (isPlaying) startAudioWave();
+    syncActiveLyricLine(getCurrentPlayPosition(), true);
     ipcRenderer.send('expand-island');
 }
 
@@ -553,6 +561,28 @@ setInterval(() => {
     }
 }, 200);
 
+function updateSyncOffsetLabel() {
+    if (!syncOffsetLabel) return;
+    const sign = lyricsSyncOffset > 0 ? '+' : '';
+    syncOffsetLabel.textContent = `${sign}${lyricsSyncOffset.toFixed(1)}s`;
+}
+
+if (btnSyncMinus) {
+    btnSyncMinus.addEventListener('click', () => {
+        lyricsSyncOffset = Math.round((lyricsSyncOffset - 0.5) * 10) / 10;
+        updateSyncOffsetLabel();
+        syncActiveLyricLine(getCurrentPlayPosition(), true);
+    });
+}
+
+if (btnSyncPlus) {
+    btnSyncPlus.addEventListener('click', () => {
+        lyricsSyncOffset = Math.round((lyricsSyncOffset + 0.5) * 10) / 10;
+        updateSyncOffsetLabel();
+        syncActiveLyricLine(getCurrentPlayPosition(), true);
+    });
+}
+
 function getTimelineRatio(e) {
     const rect = timelineClickableArea.getBoundingClientRect();
     const clickX = e.clientX - rect.left;
@@ -691,32 +721,47 @@ function renderMedia(data) {
         if (trackKey !== lastMediaKey) {
             lastMediaKey = trackKey;
             fallbackThumbSrc = '';
+            lastReportedPos = typeof data.position === 'number' ? data.position : -1;
+            hasLivePosition = Boolean(data.timelineValid && (data.position > 0 || data.duration > 0));
             anchorPlayPosition = (typeof data.position === 'number' && data.position >= 0) ? data.position : 0;
             anchorTimestamp = performance.now();
             localDuration = (typeof data.duration === 'number' && data.duration > 0) ? data.duration : 0;
+            lyricsSyncOffset = 0;
+            updateSyncOffsetLabel();
             seekCooldown = 0;
             updateArtworkDisplay(nativeThumbSrc || '');
         } else {
             if (typeof data.duration === 'number' && data.duration > 0) {
                 localDuration = data.duration;
             }
-            const now = Date.now();
-            if (!isScrubbing && now > seekCooldown && typeof data.position === 'number' && data.position >= 0) {
-                const predicted = getCurrentPlayPosition();
-                // Resync if delta > 1.4s or if play/pause state just flipped
-                if (Math.abs(predicted - data.position) > 1.4 || wasPlaying !== isPlaying) {
-                    anchorPlayPosition = data.position;
-                    anchorTimestamp = performance.now();
-                }
-            } else if (wasPlaying && !isPlaying) {
-                // Freeze exact position when paused
+            if (wasPlaying && !isPlaying) {
                 anchorPlayPosition = getCurrentPlayPosition();
                 anchorTimestamp = performance.now();
+            } else if (!wasPlaying && isPlaying) {
+                anchorTimestamp = performance.now();
+            }
+
+            const now = Date.now();
+            if (!isScrubbing && now > seekCooldown && typeof data.position === 'number' && data.position >= 0) {
+                const posChanged = Math.abs(data.position - lastReportedPos) > 0.15;
+                if (posChanged || data.position > 0) {
+                    lastReportedPos = data.position;
+                    if (data.position > 0) hasLivePosition = true;
+                }
+                if (hasLivePosition || (posChanged && data.timelineValid)) {
+                    const predicted = getCurrentPlayPosition();
+                    if (Math.abs(predicted - data.position) > 1.35) {
+                        anchorPlayPosition = data.position;
+                        anchorTimestamp = performance.now();
+                    }
+                }
             }
         }
         updateProgressDisplay();
     } else {
         lastMediaKey = '';
+        lastReportedPos = -1;
+        hasLivePosition = false;
         nativeThumbSrc = '';
         fallbackThumbSrc = '';
         updateArtworkDisplay('');
@@ -734,7 +779,7 @@ function renderMedia(data) {
 }
 
 // ==========================================
-// 5B. LIVE SYNCED LYRICS RENDERER
+// 5B. APPLE-STYLED BLURRED LYRICS ENGINE
 // ==========================================
 ipcRenderer.on('lyrics-update', (event, data) => {
     if (!data) return;
@@ -746,13 +791,34 @@ ipcRenderer.on('lyrics-update', (event, data) => {
         updateArtworkDisplay(fallbackThumbSrc);
     }
 
+    // Adopt track duration from LRCLIB / iTunes if Windows GSMTC didn't expose one
+    if (typeof data.duration === 'number' && data.duration > 0 && localDuration <= 0) {
+        localDuration = data.duration;
+        updateProgressDisplay();
+    }
+
     renderLyricsCard(data);
 });
+
+function buildTimedLines(data) {
+    if (data.synced && Array.isArray(data.lines) && data.lines.length > 0) {
+        return data.lines;
+    }
+    if (Array.isArray(data.plainLines) && data.plainLines.length > 0) {
+        const span = (localDuration > 15 ? localDuration : Math.max(120, data.plainLines.length * 4)) * 0.93;
+        return data.plainLines.map((text, idx) => ({
+            time: Math.round(((idx / data.plainLines.length) * span) * 10) / 10,
+            text
+        }));
+    }
+    return [];
+}
 
 function renderLyricsCard(data) {
     if (!lyricsScrollArea || !lyricsStatusBadge) return;
 
     if (data.status === 'loading') {
+        timedLyricsCache = [];
         lyricsStatusBadge.textContent = 'Searching...';
         lyricsStatusBadge.className = 'lyrics-badge tag-sand';
         lyricsScrollArea.innerHTML = `<div class="lyric-placeholder">Finding synchronized lyrics...</div>`;
@@ -760,16 +826,20 @@ function renderLyricsCard(data) {
     }
 
     if (data.status === 'idle') {
+        timedLyricsCache = [];
         lyricsStatusBadge.textContent = 'Ready';
         lyricsStatusBadge.className = 'lyrics-badge tag-lavender';
         lyricsScrollArea.innerHTML = `<div class="lyric-placeholder">Play a track on YouTube or Spotify to follow synced lyrics</div>`;
         return;
     }
 
-    if (data.synced && Array.isArray(data.lines) && data.lines.length > 0) {
-        lyricsStatusBadge.textContent = 'Synced LRC';
-        lyricsStatusBadge.className = 'lyrics-badge tag-sage';
-        lyricsScrollArea.innerHTML = data.lines.map((line, idx) =>
+    timedLyricsCache = buildTimedLines(data);
+    if (timedLyricsCache.length > 0) {
+        const isTrueSync = Boolean(data.synced);
+        lyricsStatusBadge.textContent = isTrueSync ? 'Synced LRC' : 'Auto-Paced';
+        lyricsStatusBadge.className = isTrueSync ? 'lyrics-badge tag-sage' : 'lyrics-badge tag-sky';
+
+        lyricsScrollArea.innerHTML = timedLyricsCache.map((line, idx) =>
             `<div class="lyric-line synced-clickable" data-idx="${idx}" data-time="${line.time}">${escapeHtml(line.text)}</div>`
         ).join('');
 
@@ -780,17 +850,8 @@ function renderLyricsCard(data) {
             });
         });
 
+        activeLyricIndex = -99; // Force initial class distribution
         syncActiveLyricLine(getCurrentPlayPosition(), true);
-        return;
-    }
-
-    if (Array.isArray(data.plainLines) && data.plainLines.length > 0) {
-        lyricsStatusBadge.textContent = 'Plain Text';
-        lyricsStatusBadge.className = 'lyrics-badge tag-sky';
-        lyricsScrollArea.innerHTML = data.plainLines.map(line =>
-            `<div class="lyric-line">${escapeHtml(line)}</div>`
-        ).join('');
-        lyricsScrollArea.scrollTop = 0;
         return;
     }
 
@@ -824,15 +885,12 @@ function scrollToActiveLyric(instant = false) {
 }
 
 function syncActiveLyricLine(currentPos, forceScroll = false) {
-    if (!currentLyricsData || !currentLyricsData.synced || !Array.isArray(currentLyricsData.lines) || currentLyricsData.lines.length === 0) {
-        return;
-    }
-    const lines = currentLyricsData.lines;
+    if (!timedLyricsCache || timedLyricsCache.length === 0) return;
+
     let newIdx = -1;
-    // Slight +0.25s lead feels natural while singing
-    const lookupTime = currentPos + 0.25;
-    for (let i = 0; i < lines.length; i++) {
-        if (lines[i].time <= lookupTime) {
+    const lookupTime = currentPos + lyricsSyncOffset + 0.25;
+    for (let i = 0; i < timedLyricsCache.length; i++) {
+        if (timedLyricsCache[i].time <= lookupTime) {
             newIdx = i;
         } else {
             break;
@@ -841,11 +899,21 @@ function syncActiveLyricLine(currentPos, forceScroll = false) {
 
     if (newIdx !== activeLyricIndex || forceScroll) {
         activeLyricIndex = newIdx;
+        const focusIdx = activeLyricIndex >= 0 ? activeLyricIndex : 0;
         const nodes = lyricsScrollArea.querySelectorAll('.lyric-line');
+
         nodes.forEach((node, idx) => {
-            node.classList.toggle('active', idx === activeLyricIndex);
-            node.classList.toggle('past', activeLyricIndex >= 0 && idx < activeLyricIndex);
+            const dist = Math.abs(idx - focusIdx);
+            const isActive = (idx === activeLyricIndex);
+            const isPast = (activeLyricIndex >= 0 && idx < activeLyricIndex);
+
+            node.classList.toggle('active', isActive);
+            node.classList.toggle('past', isPast);
+            node.classList.toggle('dist-1', !isActive && dist === 1);
+            node.classList.toggle('dist-2', !isActive && dist === 2);
+            node.classList.toggle('dist-3', !isActive && dist >= 3);
         });
+
         if (isExpanded && activeLyricIndex >= 0) {
             scrollToActiveLyric(forceScroll);
         }

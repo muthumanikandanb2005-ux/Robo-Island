@@ -40,7 +40,7 @@
     padding: 0;
     user-select: none;
     -webkit-user-drag: none;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Inter", Arial, sans-serif;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Nirmala UI", Roboto, "Inter", Arial, sans-serif;
 }
 
 body {
@@ -118,7 +118,6 @@ body {
 
 #mini-eyes-canvas {
     display: block;
-    filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.55));
     transition: transform 0.2s var(--ease-board);
     transform: translateZ(0);
     will-change: transform;
@@ -128,12 +127,12 @@ body {
     transform: scale(1.08);
 }
 
-/* ================= 2. LIVE HARDWARE ACTIVITY PILL (SOFT LUXURY) ================= */
+/* ================= 2. LIVE HARDWARE ACTIVITY PILL (ZERO GLOW MATTE) ================= */
 .island.activity-mode {
     background: var(--bg-island) !important;
     border: 1px solid var(--border-control) !important;
     border-radius: 9999px !important;
-    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.05) !important;
+    box-shadow: none !important;
     height: 54px !important;
     padding: 0 14px;
     display: flex;
@@ -325,7 +324,7 @@ body {
 .island.expanded {
     background: var(--bg-island) !important;
     border: 1px solid var(--border-control);
-    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.88), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    box-shadow: none;
     border-radius: 24px;
     height: 100%;
     padding: 12px 16px;
@@ -361,7 +360,7 @@ body {
     background: var(--bg-elevated);
     border: 1px solid var(--border-control);
     border-radius: 999px;
-    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.72);
+    box-shadow: none;
     animation: toastPop 0.24s var(--ease-board);
 }
 
@@ -685,7 +684,7 @@ body {
     display: flex;
     align-items: center;
     justify-content: center;
-    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+    box-shadow: none;
     transition: width 0.22s var(--ease-board), height 0.22s var(--ease-board);
 }
 
@@ -702,7 +701,8 @@ body {
     height: 70px;
     border-radius: 50%;
     background: radial-gradient(circle, #222632 32%, #13151d 68%, #0b0c10 100%);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5), inset 0 0 2px rgba(255, 255, 255, 0.14);
+    box-shadow: none;
+    border: 1px solid var(--border-hairline);
     position: relative;
     display: flex;
     align-items: center;
@@ -886,14 +886,19 @@ body {
 
 .timeline-bar-fill.streaming-pulse {
     width: 100% !important;
-    background: linear-gradient(90deg, rgba(147, 197, 253, 0.15) 0%, rgba(196, 181, 253, 0.65) 50%, rgba(147, 197, 253, 0.15) 100%);
-    background-size: 200% 100%;
-    animation: streamGlow 2.4s infinite linear;
+    background: repeating-linear-gradient(
+        90deg,
+        rgba(147, 197, 253, 0.22) 0px,
+        rgba(147, 197, 253, 0.48) 28px,
+        rgba(147, 197, 253, 0.22) 56px
+    );
+    background-size: 56px 100%;
+    animation: streamSlide 1.8s infinite linear;
 }
 
-@keyframes streamGlow {
-    0% { background-position: 200% 0; }
-    100% { background-position: -200% 0; }
+@keyframes streamSlide {
+    0% { background-position: 0 0; }
+    100% { background-position: 56px 0; }
 }
 
 .timeline-thumb {
@@ -906,7 +911,7 @@ body {
     border-radius: 50%;
     background: var(--text-primary);
     border: 2px solid var(--soft-sky);
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+    box-shadow: none;
     opacity: 0;
     transition: opacity 0.15s, transform 0.15s;
     pointer-events: none;
@@ -934,7 +939,7 @@ body {
     pointer-events: none;
     opacity: 0;
     transition: opacity 0.15s ease;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55);
+    box-shadow: none;
     font-variant-numeric: tabular-nums;
     z-index: 10;
     white-space: nowrap;
@@ -1085,6 +1090,44 @@ body {
     border-radius: 999px;
 }
 
+.lyrics-sync-nudger {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border-hairline);
+    border-radius: 999px;
+    padding: 1px 4px;
+}
+
+.sync-nudge-btn {
+    background: transparent;
+    border: none;
+    color: var(--text-secondary);
+    font-size: 10px;
+    font-weight: 700;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.sync-nudge-btn:hover {
+    background: var(--bg-hover);
+    color: var(--text-primary);
+}
+
+.sync-offset-label {
+    font-size: 9px;
+    color: var(--text-secondary);
+    font-variant-numeric: tabular-nums;
+    min-width: 24px;
+    text-align: center;
+}
+
 .tag-sky { background: var(--soft-sky-tint); color: var(--soft-sky); }
 .tag-sage { background: var(--soft-sage-tint); color: var(--soft-sage); }
 .tag-lavender { background: var(--soft-lavender-tint); color: var(--soft-lavender); }
@@ -1139,20 +1182,16 @@ body {
 .lyrics-scroll-area {
     flex: 1;
     overflow-y: auto;
-    padding: 8px 2px 10px;
+    padding: 8px 2px 12px;
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 3px;
     scroll-behavior: smooth;
-    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 10%, #000 84%, transparent 100%);
-    mask-image: linear-gradient(to bottom, transparent 0%, #000 10%, #000 84%, transparent 100%);
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 8%, #000 88%, transparent 100%);
+    mask-image: linear-gradient(to bottom, transparent 0%, #000 8%, #000 88%, transparent 100%);
 }
 
-.lyrics-scroll-area::-webkit-scrollbar { width: 3px; }
-.lyrics-scroll-area::-webkit-scrollbar-thumb {
-    background: rgba(255, 255, 255, 0.1);
-    border-radius: 4px;
-}
+.lyrics-scroll-area::-webkit-scrollbar { display: none; }
 
 .lyric-placeholder {
     font-size: 12px;
@@ -1162,40 +1201,75 @@ body {
     line-height: 1.5;
 }
 
+/* Apple Music–style Editorial Lyrics with Progressive Depth Blur */
 .lyric-line {
-    font-size: 12px;
-    font-weight: 500;
-    line-height: 1.45;
+    font-size: 12.5px;
+    font-weight: 600;
+    line-height: 1.48;
     color: var(--text-secondary);
-    padding: 3px 8px;
-    border-radius: 8px;
-    border-left: 2px solid transparent;
-    transition: color 0.22s var(--ease-board),
-                background 0.22s var(--ease-board),
-                opacity 0.22s ease,
-                border-color 0.22s ease;
+    padding: 3px 6px;
+    border-radius: 6px;
+    opacity: 0.45;
+    filter: blur(1.2px);
+    transform-origin: left center;
+    transition: opacity 0.34s var(--ease-board),
+                filter 0.34s var(--ease-board),
+                transform 0.34s var(--ease-board),
+                color 0.26s ease;
 }
 
 .lyric-line.synced-clickable {
     cursor: pointer;
 }
 
-.lyric-line.synced-clickable:hover {
-    background: var(--bg-subtle);
-    color: var(--text-primary);
+.lyric-line.dist-1 {
+    opacity: 0.56;
+    filter: blur(0.6px);
+}
+
+.lyric-line.dist-2 {
+    opacity: 0.38;
+    filter: blur(1.2px);
+}
+
+.lyric-line.dist-3 {
+    opacity: 0.24;
+    filter: blur(1.8px);
 }
 
 .lyric-line.past {
-    opacity: 0.42;
+    opacity: 0.28;
+    filter: blur(1.4px);
+}
+
+.lyric-line.past.dist-1 {
+    opacity: 0.45;
+    filter: blur(0.8px);
+}
+
+.lyric-line.synced-clickable:hover {
+    opacity: 0.94 !important;
+    filter: blur(0px) !important;
+    color: var(--text-primary);
 }
 
 .lyric-line.active {
     color: var(--text-primary);
-    font-weight: 600;
-    font-size: 13px;
-    background: var(--soft-sky-tint);
-    border-left-color: var(--soft-sky);
-    opacity: 1;
+    font-weight: 700;
+    font-size: 13.5px;
+    opacity: 1 !important;
+    filter: blur(0px) !important;
+    transform: translateX(2px) scale(1.015);
+    background: transparent;
+}
+
+.media-layout-wrapper.theater-lyrics .lyric-line {
+    font-size: 13.5px;
+    padding: 5px 6px;
+}
+
+.media-layout-wrapper.theater-lyrics .lyric-line.active {
+    font-size: 15px;
 }
 
 /* ================= TAB 2: STATS ================= */
@@ -1817,7 +1891,7 @@ input:checked + .slider:before {
     transform: translateX(-50%);
     background: var(--bg-elevated);
     border: 1px solid var(--border-control);
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+    box-shadow: none;
     color: var(--text-primary);
     padding: 4px 12px;
     border-radius: 999px;

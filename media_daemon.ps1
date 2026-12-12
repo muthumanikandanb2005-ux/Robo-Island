@@ -180,21 +180,39 @@ while ($true) {
 
         switch ($action) {
             "playpause" {
-                [WinHelper]::SendMediaKey([WinHelper]::VK_MEDIA_PLAY_PAUSE)
+                $handled = $false
                 if ($session) {
-                    try { $null = $session.TryTogglePlayPauseAsync() } catch {}
+                    try {
+                        $op = $session.TryTogglePlayPauseAsync()
+                        $handled = [bool](Await $op ([bool]))
+                    } catch {}
+                }
+                if (-not $handled) {
+                    [WinHelper]::SendMediaKey([WinHelper]::VK_MEDIA_PLAY_PAUSE)
                 }
             }
             "next" {
-                [WinHelper]::SendMediaKey([WinHelper]::VK_MEDIA_NEXT_TRACK)
+                $handled = $false
                 if ($session) {
-                    try { $null = $session.TrySkipNextAsync() } catch {}
+                    try {
+                        $op = $session.TrySkipNextAsync()
+                        $handled = [bool](Await $op ([bool]))
+                    } catch {}
+                }
+                if (-not $handled) {
+                    [WinHelper]::SendMediaKey([WinHelper]::VK_MEDIA_NEXT_TRACK)
                 }
             }
             "prev" {
-                [WinHelper]::SendMediaKey([WinHelper]::VK_MEDIA_PREV_TRACK)
+                $handled = $false
                 if ($session) {
-                    try { $null = $session.TrySkipPreviousAsync() } catch {}
+                    try {
+                        $op = $session.TrySkipPreviousAsync()
+                        $handled = [bool](Await $op ([bool]))
+                    } catch {}
+                }
+                if (-not $handled) {
+                    [WinHelper]::SendMediaKey([WinHelper]::VK_MEDIA_PREV_TRACK)
                 }
             }
             "volup" {
@@ -262,6 +280,7 @@ while ($true) {
 
             $dur = 0
             $pos = 0
+            $timelineValid = $false
             if ($timeline) {
                 $startSec = $timeline.StartTime.TotalSeconds
                 $endSec = $timeline.EndTime.TotalSeconds
@@ -273,8 +292,12 @@ while ($true) {
                     $dur = [Math]::Round($maxSeekSec - $startSec, 1)
                 }
 
-                $pos = [Math]::Max(0, $timeline.Position.TotalSeconds - $startSec)
-                if ($info -and $info.PlaybackStatus.ToString() -eq "Playing" -and $timeline.LastUpdatedTime) {
+                $rawPos = [Math]::Max(0, $timeline.Position.TotalSeconds - $startSec)
+                $hasValidUpdate = ($timeline.LastUpdatedTime -and $timeline.LastUpdatedTime.Year -gt 1900)
+                $timelineValid = [bool]($dur -gt 0 -or $rawPos -gt 0 -or $hasValidUpdate)
+
+                $pos = $rawPos
+                if ($info -and $info.PlaybackStatus.ToString() -eq "Playing" -and $hasValidUpdate) {
                     try {
                         $elapsed = ([DateTimeOffset]::UtcNow - $timeline.LastUpdatedTime).TotalSeconds
                         if ($elapsed -gt 0 -and $elapsed -lt 86400) {
@@ -297,6 +320,7 @@ while ($true) {
                 status = if ($info) { $info.PlaybackStatus.ToString() } else { "Unknown" }
                 position = $pos
                 duration = $dur
+                timelineValid = $timelineValid
                 thumbnail = $thumbPayload
                 trackKey = $trackKey
                 fgProcess = $fgProc

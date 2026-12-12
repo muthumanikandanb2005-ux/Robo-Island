@@ -168,7 +168,7 @@
                                     <div class="viz-selector-group">
                                         <button class="viz-btn active" data-viz="wave" title="Soft Sine Wave">Wave</button>
                                         <button class="viz-btn" data-viz="bars" title="Equalizer Bars">Bars</button>
-                                        <button class="viz-btn" data-viz="pulse" title="Ambient Pulse">Glow</button>
+                                        <button class="viz-btn" data-viz="pulse" title="Ambient Pulse">Pulse</button>
                                     </div>
 
                                     <div class="vol-control-group">
@@ -188,6 +188,11 @@
                                 <div class="lyrics-title-wrap">
                                     <span class="lyrics-title">Live Lyrics</span>
                                     <span id="lyrics-status-badge" class="lyrics-badge tag-lavender">Ready</span>
+                                    <div class="lyrics-sync-nudger" title="Fine-tune lyrics sync offset or click any line to jump">
+                                        <button id="btn-sync-minus" class="sync-nudge-btn" aria-label="Delay lyrics 0.5s">-</button>
+                                        <span id="sync-offset-label" class="sync-offset-label">0.0s</span>
+                                        <button id="btn-sync-plus" class="sync-nudge-btn" aria-label="Advance lyrics 0.5s">+</button>
+                                    </div>
                                 </div>
                                 <div class="volume-slider-group">
                                     <span class="vol-slider-label">Vol</span>

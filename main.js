@@ -40,6 +40,8 @@ let activityTimer = null;
 let peekLeaveTimer = null;
 let hideTimeoutTimer = null;
 let lastMediaState = null;
+let lastLyricsPayload = null;
+let lyricsFetchDurationZero = false;
 
 // Geometry configuration: Compact eyes pill, Live Hardware Activity Pill, and Spacious Soft Dashboard
 const SIZES = {
@@ -149,24 +151,45 @@ function createWindow() {
     } catch (e) {}
 
     // Wire Media Service & Active Window events with Smart Auto-Hide
-    mediaService.on('update', (mediaData) => {
+    mediaService.on('update', async (mediaData) => {
         if (mainWindow && !mainWindow.isDestroyed()) {
             mainWindow.webContents.send('media-update', mediaData);
             evaluateAutoHide(mediaData);
+
+            // If initial track lookup happened while duration was still 0 and only plain lyrics matched, upgrade once duration arrives
+            if (mediaData && mediaData.success && mediaData.duration > 0 && lyricsFetchDurationZero &&
+                lastLyricsPayload && !lastLyricsPayload.synced && lastLyricsPayload.trackKey === mediaData.trackKey) {
+                lyricsFetchDurationZero = false;
+                const upgraded = await lyricsService.fetchLyricsForMedia(mediaData);
+                if (upgraded && mainWindow && !mainWindow.isDestroyed()) {
+                    lastLyricsPayload = upgraded;
+                    mainWindow.webContents.send('lyrics-update', upgraded);
+                }
+            }
         }
     });
 
     // Fetch synced lyrics & fallback album art asynchronously on track change
     mediaService.on('track-changed', async (mediaData) => {
-        if (!mainWindow || mainWindow.isDestroyed()) return;
         if (mediaData && mediaData.success && mediaData.title) {
-            mainWindow.webContents.send('lyrics-update', { status: 'loading', key: mediaData.trackKey || '' });
+            lyricsFetchDurationZero = !(mediaData.duration > 0);
+            lastLyricsPayload = { status: 'loading', key: mediaData.trackKey || '', trackKey: mediaData.trackKey || '' };
+            if (mainWindow && !mainWindow.isDestroyed()) {
+                mainWindow.webContents.send('lyrics-update', lastLyricsPayload);
+            }
             const lyrics = await lyricsService.fetchLyricsForMedia(mediaData);
-            if (lyrics && mainWindow && !mainWindow.isDestroyed()) {
-                mainWindow.webContents.send('lyrics-update', lyrics);
+            if (lyrics) {
+                lastLyricsPayload = lyrics;
+                if (mainWindow && !mainWindow.isDestroyed()) {
+                    mainWindow.webContents.send('lyrics-update', lyrics);
+                }
             }
         } else {
-            mainWindow.webContents.send('lyrics-update', { status: 'idle', found: false, lines: [], plainLines: [] });
+            lyricsFetchDurationZero = false;
+            lastLyricsPayload = { status: 'idle', found: false, lines: [], plainLines: [], trackKey: '' };
+            if (mainWindow && !mainWindow.isDestroyed()) {
+                mainWindow.webContents.send('lyrics-update', lastLyricsPayload);
+            }
         }
     });
 
@@ -664,9 +687,14 @@ ipcMain.on('request-initial-data', async () => {
     }
     if (mediaService.currentMedia && mediaService.currentMedia.success) {
         mainWindow.webContents.send('media-update', mediaService.currentMedia);
-        const lyrics = await lyricsService.fetchLyricsForMedia(mediaService.currentMedia);
-        if (lyrics && mainWindow && !mainWindow.isDestroyed()) {
-            mainWindow.webContents.send('lyrics-update', lyrics);
+        if (lastLyricsPayload && lastLyricsPayload.trackKey === mediaService.currentMedia.trackKey) {
+            mainWindow.webContents.send('lyrics-update', lastLyricsPayload);
+        } else {
+            const lyrics = await lyricsService.fetchLyricsForMedia(mediaService.currentMedia);
+            if (lyrics && mainWindow && !mainWindow.isDestroyed()) {
+                lastLyricsPayload = lyrics;
+                mainWindow.webContents.send('lyrics-update', lyrics);
+            }
         }
     }
 });

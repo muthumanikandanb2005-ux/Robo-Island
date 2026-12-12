@@ -156,33 +156,35 @@ class LyricsService extends EventEmitter {
         return best;
     }
 
-    async fetchFallbackArtwork(track, artist, signal) {
-        if (!track) return null;
+    async fetchFallbackArtworkAndDuration(track, artist, signal) {
+        if (!track) return { artwork: null, duration: 0 };
         try {
             const term = encodeURIComponent(artist ? `${track} ${artist}` : track);
             const data = await this.fetchJsonWithTimeout(`https://itunes.apple.com/search?term=${term}&media=music&limit=1`, 3500, signal);
             if (data && Array.isArray(data.results) && data.results.length > 0) {
-                const art = data.results[0].artworkUrl100 || data.results[0].artworkUrl60;
-                if (art) return art.replace('100x100bb', '300x300bb');
+                const row = data.results[0];
+                const art = row.artworkUrl100 || row.artworkUrl60 || null;
+                const dur = row.trackTimeMillis ? Math.round(row.trackTimeMillis / 1000) : 0;
+                return {
+                    artwork: art ? art.replace('100x100bb', '300x300bb') : null,
+                    duration: dur
+                };
             }
         } catch (e) {}
-        return null;
+        return { artwork: null, duration: 0 };
     }
 
     async fetchLyricsForMedia(mediaData) {
         if (!mediaData || !mediaData.success || !mediaData.title) {
             this.currentKey = '';
-            return { key: '', found: false, synced: false, lines: [], plainLines: [], status: 'idle' };
+            return { key: '', trackKey: '', found: false, synced: false, lines: [], plainLines: [], duration: 0, status: 'idle' };
         }
 
         const rawTitle = (mediaData.title || '').trim();
         const rawArtist = (mediaData.artist || '').trim();
         const duration = typeof mediaData.duration === 'number' ? Math.round(mediaData.duration) : 0;
-        const key = `${rawTitle}|${rawArtist}`;
-
-        if (key === this.currentKey && this.cache.has(key)) {
-            return this.cache.get(key);
-        }
+        const trackKey = mediaData.trackKey || `${rawTitle}|${rawArtist}`;
+        const key = `${rawTitle}|${rawArtist}|${duration > 0 ? 'd' : '0'}`;
 
         if (this.cache.has(key)) {
             this.currentKey = key;
@@ -198,51 +200,65 @@ class LyricsService extends EventEmitter {
 
         const { track, artist, altTrack } = this.parseMetadata(rawTitle, rawArtist);
         if (!track) {
-            return { key, found: false, synced: false, lines: [], plainLines: [], status: 'not_found' };
+            return { key, trackKey, found: false, synced: false, lines: [], plainLines: [], duration: 0, status: 'not_found' };
         }
 
-        let match = null;
+        const primaryArtist = artist ? artist.split(/[,&]/)[0].trim() : '';
+        let syncedMatch = null;
+        let bestPlain = null;
 
-        // 1. Direct lookup if we have both track & artist
+        const considerCandidate = (cand) => {
+            if (!cand) return;
+            if (cand.syncedLyrics) {
+                syncedMatch = cand;
+            } else if (!bestPlain && cand.plainLyrics) {
+                bestPlain = cand;
+            }
+        };
+
+        // 1. Direct lookup if we have both track & artist (keep searching if no syncedLyrics!)
         if (artist) {
             const params = new URLSearchParams({ track_name: track, artist_name: artist });
             if (duration > 0) params.set('duration', String(duration));
-            const direct = await this.fetchJsonWithTimeout(`https://lrclib.net/api/get?${params.toString()}`, 4500, signal);
-            if (direct && (direct.syncedLyrics || direct.plainLyrics)) {
-                match = direct;
-            }
+            const direct = await this.fetchJsonWithTimeout(`https://lrclib.net/api/get?${params.toString()}`, 4200, signal);
+            considerCandidate(direct);
         }
 
         // 2. Smart search with track + artist
-        if (!match && !signal.aborted) {
-            const q = artist ? `${track} ${artist}` : track;
-            const searchRes = await this.fetchJsonWithTimeout(`https://lrclib.net/api/search?q=${encodeURIComponent(q)}`, 5000, signal);
-            match = this.pickBestCandidate(searchRes, track, artist, duration);
+        if (!syncedMatch && !signal.aborted) {
+            const q = primaryArtist ? `${track} ${primaryArtist}` : track;
+            const searchRes = await this.fetchJsonWithTimeout(`https://lrclib.net/api/search?q=${encodeURIComponent(q)}`, 4800, signal);
+            considerCandidate(this.pickBestCandidate(searchRes, track, artist, duration));
         }
 
-        // 3. Fallback search by cleaned track name alone (handles YouTube channels != artist)
-        if (!match && artist && !signal.aborted) {
-            const searchTrack = await this.fetchJsonWithTimeout(`https://lrclib.net/api/search?track_name=${encodeURIComponent(track)}`, 5000, signal);
-            match = this.pickBestCandidate(searchTrack, track, '', duration);
+        // 3. Search with cleaned track name only (handles multi-artists / YouTube channels)
+        if (!syncedMatch && !signal.aborted) {
+            const searchTrack = await this.fetchJsonWithTimeout(`https://lrclib.net/api/search?track_name=${encodeURIComponent(track)}`, 4800, signal);
+            considerCandidate(this.pickBestCandidate(searchTrack, track, artist, duration));
         }
 
-        // 4. Fallback search with original unsplit title
-        if (!match && altTrack && altTrack !== track && !signal.aborted) {
-            const altRes = await this.fetchJsonWithTimeout(`https://lrclib.net/api/search?q=${encodeURIComponent(altTrack)}`, 4500, signal);
-            match = this.pickBestCandidate(altRes, altTrack, '', duration);
-        }
-
-        // 5. Fallback search stripping any descriptive parentheses like (From "Movie") or (Remastered)
+        // 4. Stripped parentheses fallback
         const noParenTrack = track.replace(/\s*[\(\[][^\)\]]*[\)\]]/g, '').trim();
-        if (!match && noParenTrack && noParenTrack !== track && !signal.aborted) {
-            const npRes = await this.fetchJsonWithTimeout(`https://lrclib.net/api/search?q=${encodeURIComponent(artist ? `${noParenTrack} ${artist}` : noParenTrack)}`, 4500, signal);
-            match = this.pickBestCandidate(npRes, noParenTrack, artist, duration);
+        if (!syncedMatch && noParenTrack && noParenTrack !== track && !signal.aborted) {
+            const qNp = primaryArtist ? `${noParenTrack} ${primaryArtist}` : noParenTrack;
+            const npRes = await this.fetchJsonWithTimeout(`https://lrclib.net/api/search?q=${encodeURIComponent(qNp)}`, 4500, signal);
+            considerCandidate(this.pickBestCandidate(npRes, noParenTrack, artist, duration));
         }
 
-        // Check artwork fallback ONLY if GSMTC didn't provide one
+        // 5. Unsplit original title fallback
+        if (!syncedMatch && altTrack && altTrack !== track && !signal.aborted) {
+            const altRes = await this.fetchJsonWithTimeout(`https://lrclib.net/api/search?q=${encodeURIComponent(altTrack)}`, 4500, signal);
+            considerCandidate(this.pickBestCandidate(altRes, altTrack, '', duration));
+        }
+
+        const match = syncedMatch || bestPlain;
         let fallbackArtwork = null;
-        if (!mediaData.thumbnail && !signal.aborted) {
-            fallbackArtwork = await this.fetchFallbackArtwork(track, artist || (match && match.artistName) || '', signal);
+        let resolvedDuration = (match && typeof match.duration === 'number' && match.duration > 0) ? Math.round(match.duration) : 0;
+
+        if ((!mediaData.thumbnail || resolvedDuration <= 0) && !signal.aborted) {
+            const meta = await this.fetchFallbackArtworkAndDuration(track, primaryArtist || (match && match.artistName) || '', signal);
+            if (!mediaData.thumbnail) fallbackArtwork = meta.artwork;
+            if (resolvedDuration <= 0 && meta.duration > 0) resolvedDuration = meta.duration;
         }
 
         if (signal.aborted) return null;
@@ -256,11 +272,13 @@ class LyricsService extends EventEmitter {
 
             result = {
                 key,
+                trackKey,
                 found: syncedLines.length > 0 || plainLines.length > 0,
                 synced: syncedLines.length > 0,
                 instrumental: Boolean(match.instrumental),
                 trackName: match.trackName || track,
                 artistName: match.artistName || artist,
+                duration: resolvedDuration,
                 lines: syncedLines,
                 plainLines,
                 fallbackArtwork,
@@ -269,11 +287,13 @@ class LyricsService extends EventEmitter {
         } else {
             result = {
                 key,
+                trackKey,
                 found: false,
                 synced: false,
                 instrumental: false,
                 trackName: track,
                 artistName: artist,
+                duration: resolvedDuration,
                 lines: [],
                 plainLines: [],
                 fallbackArtwork,
@@ -281,7 +301,6 @@ class LyricsService extends EventEmitter {
             };
         }
 
-        // Keep cache bounded
         if (this.cache.size >= 40) {
             const oldestKey = this.cache.keys().next().value;
             this.cache.delete(oldestKey);
