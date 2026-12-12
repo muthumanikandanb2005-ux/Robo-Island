@@ -265,6 +265,7 @@ ipcRenderer.on('island-state-changed', (event, payload) => {
         miniEyes.pause();
         largeEyes.resume();
         if (isPlaying) startAudioWave();
+        syncActiveLyricLine(getCurrentPlayPosition(), true);
     } else {
         islandContainer.classList.remove('expanded');
         if (!islandContainer.classList.contains('activity-mode')) {
@@ -287,6 +288,7 @@ navTabs.forEach(tab => {
         const targetId = tab.dataset.tab;
         const targetPanel = document.getElementById(targetId);
         if (targetPanel) targetPanel.classList.add('active');
+        if (targetId === 'tab-media') syncActiveLyricLine(getCurrentPlayPosition(), true);
         if (targetId === 'tab-tools') updateClipboardPreview();
         ipcRenderer.send('tab-changed', targetId);
     });
@@ -300,7 +302,7 @@ if (btnLyricsTheater) {
         if (mediaLayoutWrapper) {
             mediaLayoutWrapper.classList.toggle('theater-lyrics', isTheaterLyrics);
         }
-        scrollToActiveLyric(true);
+        scheduleLyricScroll(true);
     });
 }
 
@@ -645,6 +647,7 @@ function performSeek(targetSeconds) {
     anchorTimestamp = performance.now();
     seekCooldown = Date.now() + 2000;
     updateProgressDisplay();
+    syncActiveLyricLine(anchorPlayPosition, true);
     ipcRenderer.send('media-action', { action: 'seek', param: Math.round(targetSeconds) });
 }
 
@@ -874,14 +877,30 @@ function escapeHtml(str) {
 }
 
 function scrollToActiveLyric(instant = false) {
-    if (!lyricsScrollArea || activeLyricIndex < 0) return;
+    if (!lyricsScrollArea) return;
+    if (activeLyricIndex < 0) {
+        lyricsScrollArea.scrollTo({
+            top: 0,
+            behavior: instant ? 'auto' : 'smooth'
+        });
+        return;
+    }
     const el = lyricsScrollArea.querySelector(`.lyric-line[data-idx="${activeLyricIndex}"]`);
-    if (!el) return;
-    const targetTop = Math.max(0, el.offsetTop - (lyricsScrollArea.clientHeight / 2) + (el.clientHeight / 2));
+    if (!el || lyricsScrollArea.clientHeight <= 0) return;
+    const areaRect = lyricsScrollArea.getBoundingClientRect();
+    const elRect = el.getBoundingClientRect();
+    const relativeTop = (elRect.top - areaRect.top) + lyricsScrollArea.scrollTop;
+    const targetTop = Math.max(0, relativeTop - (lyricsScrollArea.clientHeight / 2) + (el.clientHeight / 2));
     lyricsScrollArea.scrollTo({
         top: targetTop,
         behavior: instant ? 'auto' : 'smooth'
     });
+}
+
+function scheduleLyricScroll(instant = false) {
+    scrollToActiveLyric(instant);
+    requestAnimationFrame(() => scrollToActiveLyric(instant));
+    setTimeout(() => scrollToActiveLyric(instant), 60);
 }
 
 function syncActiveLyricLine(currentPos, forceScroll = false) {
@@ -905,17 +924,19 @@ function syncActiveLyricLine(currentPos, forceScroll = false) {
         nodes.forEach((node, idx) => {
             const dist = Math.abs(idx - focusIdx);
             const isActive = (idx === activeLyricIndex);
+            const isUpNext = (activeLyricIndex === -1 && idx === 0);
             const isPast = (activeLyricIndex >= 0 && idx < activeLyricIndex);
 
             node.classList.toggle('active', isActive);
+            node.classList.toggle('up-next', isUpNext);
             node.classList.toggle('past', isPast);
-            node.classList.toggle('dist-1', !isActive && dist === 1);
-            node.classList.toggle('dist-2', !isActive && dist === 2);
-            node.classList.toggle('dist-3', !isActive && dist >= 3);
+            node.classList.toggle('dist-1', !isActive && !isUpNext && dist === 1);
+            node.classList.toggle('dist-2', !isActive && !isUpNext && dist === 2);
+            node.classList.toggle('dist-3', !isActive && !isUpNext && dist >= 3);
         });
 
-        if (isExpanded && activeLyricIndex >= 0) {
-            scrollToActiveLyric(forceScroll);
+        if (isExpanded) {
+            scheduleLyricScroll(forceScroll);
         }
     }
 }
