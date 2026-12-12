@@ -4,8 +4,8 @@ class RoboEyes {
         this.canvas = canvas;
         this.ctx = canvas.getContext('2d');
         this.options = Object.assign({
-            primaryColor: '#00f0ff',
-            accentColor: '#ffffff',
+            primaryColor: '#93c5fd',
+            accentColor: '#f1f5f9',
             mini: false
         }, options);
 
@@ -43,6 +43,7 @@ class RoboEyes {
 
         this.animFrameId = null;
         this.isRunning = false;
+        this.draw();
         this.start();
     }
 
@@ -145,10 +146,10 @@ class RoboEyes {
             this.pulsePhase += dt * 6.5;
         }
 
-        // 5. Chroma Rainbow Dynamic RGB Glow
+        // 5. Soft Pastel Rainbow Morph (zero harsh neon)
         if (this.rainbowMode) {
-            this.rainbowHue = (this.rainbowHue + dt * 65) % 360;
-            this.options.primaryColor = `hsl(${Math.round(this.rainbowHue)}, 100%, 55%)`;
+            this.rainbowHue = (this.rainbowHue + dt * 36) % 360;
+            this.options.primaryColor = `hsl(${Math.round(this.rainbowHue)}, 58%, 74%)`;
         }
     }
 
@@ -221,7 +222,7 @@ class RoboEyes {
             ctx.fill();
 
         } else if (this.mood === 'love') {
-            ctx.fillStyle = '#ff007f';
+            ctx.fillStyle = '#f4a8c4';
             ctx.beginPath();
             const topCurveHeight = effectiveHeight * 0.3;
             ctx.moveTo(0, topCurveHeight);
@@ -233,7 +234,7 @@ class RoboEyes {
             ctx.fill();
 
         } else if (this.mood === 'dizzy') {
-            ctx.strokeStyle = '#ff0055';
+            ctx.strokeStyle = '#fda4af';
             ctx.lineWidth = this.options.mini ? 2 : 3.5;
             ctx.lineCap = 'round';
             const spin = (Date.now() / 140) * (isLeft ? 1 : -1);
@@ -266,8 +267,8 @@ class RoboEyes {
             ctx.fill();
 
         } else if (this.mood === 'cool') {
-            // Cyberpunk Visor / Sunglasses
-            ctx.fillStyle = '#0a0a0f';
+            // Soft Slate Visor
+            ctx.fillStyle = '#111318';
             ctx.strokeStyle = this.options.primaryColor;
             ctx.lineWidth = this.options.mini ? 1.5 : 2.5;
 

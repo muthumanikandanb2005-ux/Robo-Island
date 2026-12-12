@@ -8,9 +8,9 @@
 </head>
 <body>
     <div id="island-container" class="island collapsed">
-        <!-- ================= COLLAPSED VIEW: ONLY SMALL ROBO EYES (FULL TRANSPARENCY) ================= -->
-        <div id="collapsed-view" class="pill-view" title="Robo Island (Click: Expand | Double-Click: Play/Pause | Right-Click: Menu)">
-            <div id="mini-audio-dot" class="mini-audio-dot" style="display:none;" title="Music Playing">
+        <!-- ================= 1. COLLAPSED VIEW: MINIMAL ROBO EYES ================= -->
+        <div id="collapsed-view" class="pill-view" title="Robo Island (Click: Expand | Double-Click: Play/Pause | Right-Click: Menu | Alt+H: Hide)">
+            <div id="mini-audio-dot" class="mini-audio-dot" style="display:none;" title="Media Playing">
                 <span class="bar b1"></span>
                 <span class="bar b2"></span>
                 <span class="bar b3"></span>
@@ -18,14 +18,39 @@
             <canvas id="mini-eyes-canvas" width="80" height="26"></canvas>
         </div>
 
-        <!-- ================= EXPANDED VIEW: COMPLETE DASHBOARD ================= -->
+        <!-- ================= 2. LIVE HARDWARE ACTIVITY PILL (CHARGING / WIFI / EARBUDS / BT) ================= -->
+        <div id="activity-pill-view" class="activity-pill-view" style="display:none;">
+            <div id="activity-visual" class="activity-visual type-charging"></div>
+            <div class="activity-text-group">
+                <span id="activity-title" class="activity-title">Fast Charging</span>
+                <span id="activity-subtitle" class="activity-subtitle">45.0W • 87%</span>
+            </div>
+            <div id="activity-metric-badge" class="activity-metric-badge">
+                <span id="activity-metric-text">45W</span>
+            </div>
+            <div id="activity-progress-track" class="activity-progress-track">
+                <div id="activity-progress-fill" class="activity-progress-fill" style="width: 0%;"></div>
+            </div>
+        </div>
+
+        <!-- ================= 3. EXPANDED VIEW: SOFT LUXURY DASHBOARD ================= -->
         <div id="expanded-view" class="expanded-view">
+            <!-- Top Floating Hardware Notification Banner (when triggered while expanded) -->
+            <div id="expanded-hw-banner" class="expanded-hw-banner" style="display:none;">
+                <div id="expanded-hw-icon" class="expanded-hw-icon"></div>
+                <div class="expanded-hw-copy">
+                    <span id="expanded-hw-title" class="expanded-hw-title">Charger Connected</span>
+                    <span id="expanded-hw-sub" class="expanded-hw-sub">45.2W • 87%</span>
+                </div>
+                <span id="expanded-hw-pill" class="expanded-hw-pill">45W</span>
+            </div>
+
             <!-- Island Top Header -->
             <header class="island-header">
                 <div class="header-left">
-                    <img src="icon.png" alt="Robo Island Logo" class="app-logo-badge">
-                    <div class="robo-avatar-wrapper" title="Click to wink!">
-                        <canvas id="large-eyes-canvas" width="110" height="40"></canvas>
+                    <img src="icon.png" alt="Robo Island" class="app-logo-badge">
+                    <div class="robo-avatar-wrapper" title="Click to wink">
+                        <canvas id="large-eyes-canvas" width="106" height="38"></canvas>
                     </div>
                     <div class="robot-status-text">
                         <span class="robot-name">Robo Island</span>
@@ -34,15 +59,24 @@
                 </div>
 
                 <div class="header-right">
-                    <div id="battery-indicator" class="header-battery-pill" title="Battery Status">
-                        <span id="battery-icon">⚡</span>
-                        <span id="battery-pct">--%</span>
+                    <div id="hw-conn-pill" class="header-telemetry-pill" title="Active Connectivity (Wi-Fi / Earbuds / Bluetooth)">
+                        <span id="hw-conn-icon" class="mini-svg-slot">
+                            <svg viewBox="0 0 24 24" width="12" height="12"><path fill="currentColor" d="M1 9l2 2c4.97-4.97 13.03-4.97 18 0l2-2C16.93 2.93 7.08 2.93 1 9zm8 8l3 3 3-3c-1.65-1.66-4.34-1.66-6 0zm-4-4l2 2c2.76-2.76 7.24-2.76 10 0l2-2C15.14 9.14 8.87 9.14 5 13z"/></svg>
+                        </span>
+                        <span id="hw-conn-label">Wi-Fi</span>
                     </div>
-                    <button id="btn-pin" class="icon-btn" title="Pin Island Expanded">
-                        <svg viewBox="0 0 24 24" width="16" height="16"><path fill="currentColor" d="M16 12V4h1V2H7v2h1v8l-2 2v2h5.2v6h1.6v-6H18v-2l-2-2z"/></svg>
+                    <div id="battery-indicator" class="header-battery-pill" title="Battery & Live Power Wattage">
+                        <span id="battery-icon" class="mini-svg-slot">
+                            <svg viewBox="0 0 24 24" width="12" height="12"><path fill="currentColor" d="M16 4h-2V2h-4v2H8C6.9 4 6 4.9 6 6v14c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2z"/></svg>
+                        </span>
+                        <span id="battery-pct">--%</span>
+                        <span id="battery-watts" class="battery-watts-chip" style="display:none;"></span>
+                    </div>
+                    <button id="btn-pin" class="icon-btn" title="Pin Island Expanded" aria-label="Pin Island Expanded">
+                        <svg viewBox="0 0 24 24" width="15" height="15"><path fill="currentColor" d="M16 12V4h1V2H7v2h1v8l-2 2v2h5.2v6h1.6v-6H18v-2l-2-2z"/></svg>
                     </button>
-                    <button id="btn-collapse" class="icon-btn" title="Collapse to Tiny Eyes">
-                        <svg viewBox="0 0 24 24" width="16" height="16"><path fill="currentColor" d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+                    <button id="btn-collapse" class="icon-btn" title="Collapse to Mini Eyes" aria-label="Collapse to Mini Eyes">
+                        <svg viewBox="0 0 24 24" width="15" height="15"><path fill="currentColor" d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
                     </button>
                 </div>
             </header>
@@ -50,95 +84,110 @@
             <!-- Navigation Tabs -->
             <nav class="island-nav">
                 <button class="nav-tab active" data-tab="tab-media">
-                    <svg viewBox="0 0 24 24" width="15" height="15"><path fill="currentColor" d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>
+                    <svg viewBox="0 0 24 24" width="14" height="14"><path fill="currentColor" d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>
                     <span>Now Playing</span>
                 </button>
                 <button class="nav-tab" data-tab="tab-stats">
-                    <svg viewBox="0 0 24 24" width="15" height="15"><path fill="currentColor" d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 14h-2v-4h2v4zm0-6h-2V7h2v4zm4 6h-2v-8h2v8zm-8 0H6v-2h2v2z"/></svg>
+                    <svg viewBox="0 0 24 24" width="14" height="14"><path fill="currentColor" d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 14h-2v-4h2v4zm0-6h-2V7h2v4zm4 6h-2v-8h2v8zm-8 0H6v-2h2v2z"/></svg>
                     <span>RAM & Disks</span>
                 </button>
                 <button class="nav-tab" data-tab="tab-apps">
-                    <svg viewBox="0 0 24 24" width="15" height="15"><path fill="currentColor" d="M4 8h4V4H4v4zm6 12h4v-4h-4v4zm-6 0h4v-4H4v4zm0-6h4v-4H4v4zm6 0h4v-4h-4v4zm6-10v4h4V4h-4zm-6 4h4V4h-4v4zm6 6h4v-4h-4v4zm0 6h4v-4h-4v4z"/></svg>
+                    <svg viewBox="0 0 24 24" width="14" height="14"><path fill="currentColor" d="M4 8h4V4H4v4zm6 12h4v-4h-4v4zm-6 0h4v-4H4v4zm0-6h4v-4H4v4zm6 0h4v-4h-4v4zm6-10v4h4V4h-4zm-6 4h4V4h-4v4zm6 6h4v-4h-4v4zm0 6h4v-4h-4v4z"/></svg>
                     <span>Apps (<span id="tab-apps-count">0</span>)</span>
                 </button>
                 <button class="nav-tab" data-tab="tab-robo">
-                    <svg viewBox="0 0 24 24" width="15" height="15"><path fill="currentColor" d="M12 2a2 2 0 0 1 2 2c0 .74-.4 1.38-1 1.72V7h4a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3v-8a3 3 0 0 1 3-3h4V5.72c-.6-.34-1-.98-1-1.72a2 2 0 0 1 2-2M7.5 11a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3m9 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3M9 16h6v1.5H9z"/></svg>
+                    <svg viewBox="0 0 24 24" width="14" height="14"><path fill="currentColor" d="M12 2a2 2 0 0 1 2 2c0 .74-.4 1.38-1 1.72V7h4a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3v-8a3 3 0 0 1 3-3h4V5.72c-.6-.34-1-.98-1-1.72a2 2 0 0 1 2-2M7.5 11a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3m9 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3M9 16h6v1.5H9z"/></svg>
                     <span>Robo Lab</span>
                 </button>
                 <button class="nav-tab" data-tab="tab-tools">
-                    <svg viewBox="0 0 24 24" width="15" height="15"><path fill="currentColor" d="M22.7 19l-9.1-9.1c.9-2.3.4-5-1.5-6.9-2-2-5-2.4-7.4-1.3L9 6 6 9 1.6 4.7C.4 7.1.9 10.1 2.9 12.1c1.9 1.9 4.6 2.4 6.9 1.5l9.1 9.1c.4.4 1 .4 1.4 0l2.3-2.3c.5-.4.5-1.1.1-1.4z"/></svg>
+                    <svg viewBox="0 0 24 24" width="14" height="14"><path fill="currentColor" d="M22.7 19l-9.1-9.1c.9-2.3.4-5-1.5-6.9-2-2-5-2.4-7.4-1.3L9 6 6 9 1.6 4.7C.4 7.1.9 10.1 2.9 12.1c1.9 1.9 4.6 2.4 6.9 1.5l9.1 9.1c.4.4 1 .4 1.4 0l2.3-2.3c.5-.4.5-1.1.1-1.4z"/></svg>
                     <span>Tools</span>
                 </button>
             </nav>
 
             <!-- Tab Panels Container -->
             <div class="tabs-content">
-                <!-- TAB 1: MEDIA PLAYER -->
+                <!-- TAB 1: MEDIA PLAYER + ALBUM THUMBNAIL + SYNCED LYRICS -->
                 <section id="tab-media" class="tab-panel active">
-                    <div class="media-card">
-                        <!-- Vinyl / Album Art -->
-                        <div class="media-art-container">
-                            <div id="vinyl-disc" class="vinyl-disc">
-                                <div class="vinyl-grooves"></div>
-                                <div class="vinyl-center">
-                                    <svg viewBox="0 0 24 24" class="vinyl-note"><path fill="currentColor" d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>
-                                </div>
-                            </div>
-                            <canvas id="media-wave-canvas" width="90" height="28" class="media-wave-canvas"></canvas>
-                        </div>
-
-                        <!-- Track Info & Controls -->
-                        <div class="media-details">
-                            <div class="media-header-info">
-                                <span id="media-source-badge" class="source-badge">Spotify / YouTube</span>
-                                <span id="media-status-badge" class="status-badge">Paused</span>
-                            </div>
-
-                            <div class="media-title-scroll">
-                                <h3 id="track-title" class="track-title">Ready for Media</h3>
-                            </div>
-                            <p id="track-artist" class="track-artist">Play music on YouTube, Spotify, or any app</p>
-
-                            <!-- IMPROVED PROGRESSIVE BAR (Interactive Click & Smooth Live Scrub) -->
-                            <div class="timeline-container">
-                                <span id="time-current" class="time-label">0:00</span>
-                                <div id="timeline-clickable-area" class="timeline-bar-bg" title="Click or drag to seek">
-                                    <div id="timeline-tooltip" class="timeline-tooltip">0:00</div>
-                                    <div id="timeline-progress" class="timeline-bar-fill" style="width: 0%;">
-                                        <div id="timeline-thumb" class="timeline-thumb"></div>
+                    <div id="media-layout-wrapper" class="media-layout-wrapper">
+                        <div id="media-card" class="media-card">
+                            <!-- Album Thumbnail / Vinyl Fallback + Wave -->
+                            <div class="media-art-container">
+                                <div id="media-artwork-frame" class="media-artwork-frame">
+                                    <img id="media-thumb-img" class="media-thumb-img" alt="Album Artwork" style="display:none;">
+                                    <div id="vinyl-disc" class="vinyl-disc">
+                                        <div class="vinyl-grooves"></div>
+                                        <div class="vinyl-center">
+                                            <svg viewBox="0 0 24 24" class="vinyl-note"><path fill="currentColor" d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>
+                                        </div>
                                     </div>
                                 </div>
-                                <span id="time-total" class="time-label">0:00</span>
+                                <canvas id="media-wave-canvas" width="90" height="20" class="media-wave-canvas"></canvas>
                             </div>
 
-                            <!-- Playback Control Buttons -->
-                            <div class="media-controls-row">
-                                <button id="btn-prev" class="media-ctrl-btn" title="Previous Track (VK_MEDIA_PREV)">
-                                    <svg viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
-                                </button>
-                                <button id="btn-playpause" class="media-ctrl-btn play-main-btn" title="Play / Pause">
-                                    <svg id="play-icon" viewBox="0 0 24 24" width="26" height="26"><path fill="currentColor" d="M8 5v14l11-7z"/></svg>
-                                    <svg id="pause-icon" viewBox="0 0 24 24" width="26" height="26" style="display:none;"><path fill="currentColor" d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
-                                </button>
-                                <button id="btn-next" class="media-ctrl-btn" title="Next Track (VK_MEDIA_NEXT)">
-                                    <svg viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
-                                </button>
-                                <div class="vol-control-group">
-                                    <button id="btn-mute" class="media-ctrl-btn mini-btn" title="Mute Volume">
-                                        <svg viewBox="0 0 24 24" width="16" height="16"><path fill="currentColor" d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02z"/></svg>
-                                    </button>
-                                    <button id="btn-voldown" class="media-ctrl-btn mini-btn" title="Volume Down">-</button>
-                                    <button id="btn-volup" class="media-ctrl-btn mini-btn" title="Volume Up">+</button>
+                            <!-- Track Info, Progressive Bar & Controls -->
+                            <div class="media-details">
+                                <div class="media-header-info">
+                                    <span id="media-source-badge" class="source-badge">Media</span>
+                                    <span id="media-status-badge" class="status-badge">Idle</span>
+                                    <button id="btn-lyrics-theater" class="lyrics-mode-btn" title="Expand Lyrics View">Lyrics Focus</button>
+                                </div>
+
+                                <div class="media-title-scroll">
+                                    <h3 id="track-title" class="track-title">Ready for Media</h3>
+                                </div>
+                                <p id="track-artist" class="track-artist">Play music on YouTube, Spotify, or any app</p>
+
+                                <!-- Soft Interactive Progressive Bar -->
+                                <div class="timeline-container">
+                                    <span id="time-current" class="time-label">0:00</span>
+                                    <div id="timeline-clickable-area" class="timeline-bar-bg" title="Click or drag to seek">
+                                        <div id="timeline-tooltip" class="timeline-tooltip">0:00</div>
+                                        <div id="timeline-progress" class="timeline-bar-fill" style="width: 0%;">
+                                            <div id="timeline-thumb" class="timeline-thumb"></div>
+                                        </div>
+                                    </div>
+                                    <span id="time-total" class="time-label">0:00</span>
+                                </div>
+
+                                <!-- Playback Control Buttons -->
+                                <div class="media-controls-row">
+                                    <div class="playback-transport">
+                                        <button id="btn-prev" class="media-ctrl-btn" title="Previous Track (Alt+,)" aria-label="Previous Track">
+                                            <svg viewBox="0 0 24 24" width="16" height="16"><path fill="currentColor" d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
+                                        </button>
+                                        <button id="btn-playpause" class="media-ctrl-btn play-main-btn" title="Play / Pause" aria-label="Play or Pause">
+                                            <svg id="play-icon" viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M8 5v14l11-7z"/></svg>
+                                            <svg id="pause-icon" viewBox="0 0 24 24" width="20" height="20" style="display:none;"><path fill="currentColor" d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+                                        </button>
+                                        <button id="btn-next" class="media-ctrl-btn" title="Next Track (Alt+.)" aria-label="Next Track">
+                                            <svg viewBox="0 0 24 24" width="16" height="16"><path fill="currentColor" d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
+                                        </button>
+                                    </div>
+
+                                    <div class="viz-selector-group">
+                                        <button class="viz-btn active" data-viz="wave" title="Soft Sine Wave">Wave</button>
+                                        <button class="viz-btn" data-viz="bars" title="Equalizer Bars">Bars</button>
+                                        <button class="viz-btn" data-viz="pulse" title="Ambient Pulse">Glow</button>
+                                    </div>
+
+                                    <div class="vol-control-group">
+                                        <button id="btn-mute" class="media-ctrl-btn mini-btn" title="Mute Volume (Alt+M)" aria-label="Mute">
+                                            <svg viewBox="0 0 24 24" width="14" height="14"><path fill="currentColor" d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02z"/></svg>
+                                        </button>
+                                        <button id="btn-voldown" class="media-ctrl-btn mini-btn" title="Volume Down">-</button>
+                                        <button id="btn-volup" class="media-ctrl-btn mini-btn" title="Volume Up">+</button>
+                                    </div>
                                 </div>
                             </div>
+                        </div>
 
-                            <!-- Visualizer Mode & Volume Controls -->
-                            <div class="media-secondary-row">
-                                <div class="viz-selector-group">
-                                    <span class="viz-label">Visualizer:</span>
-                                    <button class="viz-btn active" data-viz="wave" title="Cyber Sine Wave">Wave</button>
-                                    <button class="viz-btn" data-viz="bars" title="Equalizer Bars">Bars</button>
-                                    <button class="viz-btn" data-viz="pulse" title="Robo Pulse">Glow</button>
+                        <!-- LIVE SYNCED LYRICS CARD -->
+                        <div id="lyrics-card" class="lyrics-card">
+                            <div class="lyrics-header">
+                                <div class="lyrics-title-wrap">
+                                    <span class="lyrics-title">Live Lyrics</span>
+                                    <span id="lyrics-status-badge" class="lyrics-badge tag-lavender">Ready</span>
                                 </div>
                                 <div class="volume-slider-group">
                                     <span class="vol-slider-label">Vol</span>
@@ -146,20 +195,23 @@
                                     <span id="vol-pct-text" class="vol-pct-text">100%</span>
                                 </div>
                             </div>
+                            <div id="lyrics-scroll-area" class="lyrics-scroll-area">
+                                <div class="lyric-placeholder">Play a track on YouTube or Spotify to follow synced lyrics</div>
+                            </div>
                         </div>
                     </div>
                 </section>
 
-                <!-- TAB 2: SYSTEM STATS (RAM, STORAGE, CPU) -->
+                <!-- TAB 2: SYSTEM STATS (RAM, CPU, STORAGE, POWER WATTAGE) -->
                 <section id="tab-stats" class="tab-panel">
                     <div class="stats-grid">
                         <!-- RAM Card -->
                         <div class="stat-card">
                             <div class="stat-card-header">
-                                <span class="stat-card-title">RAM Usage</span>
+                                <span class="stat-card-title">Memory Usage</span>
                                 <div style="display: flex; align-items: center; gap: 6px;">
-                                    <button id="btn-trim-mem" class="mini-pill-btn" title="Clean working memory & system cache">Trim</button>
-                                    <span id="ram-status-badge" class="badge-tag tag-cyan">Normal</span>
+                                    <button id="btn-trim-mem" class="mini-pill-btn" title="Trim idle working memory">Trim</button>
+                                    <span id="ram-status-badge" class="badge-tag tag-sky">Optimal</span>
                                 </div>
                             </div>
                             <div class="stat-card-body">
@@ -167,7 +219,7 @@
                                     <span id="ram-percent">0</span><span class="stat-unit">%</span>
                                 </div>
                                 <div class="stat-bar-track">
-                                    <div id="ram-bar-fill" class="stat-bar-fill fill-cyan" style="width: 0%;"></div>
+                                    <div id="ram-bar-fill" class="stat-bar-fill fill-sky" style="width: 0%;"></div>
                                 </div>
                                 <div class="stat-subtext">
                                     <span>Used: <strong id="ram-used">0 GB</strong></span>
@@ -176,22 +228,22 @@
                             </div>
                         </div>
 
-                        <!-- CPU Card -->
+                        <!-- CPU & Live Power Card -->
                         <div class="stat-card">
                             <div class="stat-card-header">
-                                <span class="stat-card-title">CPU Load</span>
-                                <span id="cpu-status-badge" class="badge-tag tag-green">Good</span>
+                                <span class="stat-card-title">CPU & Power</span>
+                                <span id="power-wattage-badge" class="badge-tag tag-sage">On Battery</span>
                             </div>
                             <div class="stat-card-body">
                                 <div class="stat-main-number">
                                     <span id="cpu-percent">0</span><span class="stat-unit">%</span>
                                 </div>
                                 <div class="stat-bar-track">
-                                    <div id="cpu-bar-fill" class="stat-bar-fill fill-green" style="width: 0%;"></div>
+                                    <div id="cpu-bar-fill" class="stat-bar-fill fill-sage" style="width: 0%;"></div>
                                 </div>
                                 <div class="stat-subtext">
-                                    <span>Active Clock</span>
-                                    <span id="cpu-threads">System Load</span>
+                                    <span id="power-rate-text">Draw: -- W</span>
+                                    <span id="wifi-stat-text">Wi-Fi: --</span>
                                 </div>
                             </div>
                         </div>
@@ -199,17 +251,17 @@
                         <!-- Storage / Drive Health -->
                         <div class="stat-card full-span">
                             <div class="stat-card-header">
-                                <span class="stat-card-title">Storage / Drive Health</span>
-                                <span class="badge-tag tag-amber">Internal Storage</span>
+                                <span class="stat-card-title">Storage Health</span>
+                                <span class="badge-tag tag-sand">Internal Drives</span>
                             </div>
                             <div id="disks-container" class="disks-list">
                                 <div class="disk-row">
                                     <div class="disk-info-header">
                                         <span class="disk-name">Drive C: (System)</span>
-                                        <span class="disk-used-text">Reading drives...</span>
+                                        <span class="disk-used-text">Scanning drives...</span>
                                     </div>
                                     <div class="stat-bar-track">
-                                        <div class="stat-bar-fill fill-amber" style="width: 40%;"></div>
+                                        <div class="stat-bar-fill fill-sand" style="width: 40%;"></div>
                                     </div>
                                 </div>
                             </div>
@@ -222,11 +274,11 @@
                     <div class="apps-container">
                         <div class="apps-header">
                             <div>
-                                <span class="apps-title">Background Applications</span>
-                                <p class="apps-subtitle">Top memory and CPU consuming background tasks</p>
+                                <span class="apps-title">Active Processes</span>
+                                <p class="apps-subtitle">Top memory and CPU consuming tasks</p>
                             </div>
                             <button id="btn-open-taskmgr" class="action-pill-btn" title="Open Windows Task Manager">
-                                <svg viewBox="0 0 24 24" width="14" height="14"><path fill="currentColor" d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 14h-2v-4h2v4zm0-6h-2V7h2v4zm4 6h-2v-8h2v8zm-8 0H6v-2h2v2z"/></svg>
+                                <svg viewBox="0 0 24 24" width="13" height="13"><path fill="currentColor" d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 14h-2v-4h2v4zm0-6h-2V7h2v4zm4 6h-2v-8h2v8zm-8 0H6v-2h2v2z"/></svg>
                                 <span>Task Manager</span>
                             </button>
                         </div>
@@ -243,12 +295,12 @@
                 <section id="tab-robo" class="tab-panel">
                     <div class="robo-lab-container">
                         <div class="robo-lab-row">
-                            <span class="lab-label">Robo Mood / Expression:</span>
+                            <span class="lab-label">Companion Expression</span>
                             <div class="mood-button-group">
                                 <button class="mood-btn active" data-mood="neutral">😊 Neutral</button>
                                 <button class="mood-btn" data-mood="happy">😃 Happy</button>
                                 <button class="mood-btn" data-mood="excited">🤩 Excited</button>
-                                <button class="mood-btn" data-mood="cool">🕶️ Cyber Visor</button>
+                                <button class="mood-btn" data-mood="cool">🕶️ Visor</button>
                                 <button class="mood-btn" data-mood="focus">⚡ Focus</button>
                                 <button class="mood-btn" data-mood="love">💖 Love</button>
                                 <button class="mood-btn" data-mood="curious">👀 Curious</button>
@@ -260,21 +312,42 @@
                         </div>
 
                         <div class="robo-lab-row">
-                            <span class="lab-label">AMOLED Eye Theme Color:</span>
+                            <span class="lab-label">Soft Eye Palette (No Neon)</span>
                             <div class="color-palette">
-                                <button class="color-swatch active" data-color="#00f0ff" style="background: #00f0ff; box-shadow: 0 0 8px #00f0ff;" title="AMOLED Cyan"></button>
-                                <button class="color-swatch" data-color="#00ff88" style="background: #00ff88; box-shadow: 0 0 8px #00ff88;" title="AMOLED Emerald"></button>
-                                <button class="color-swatch" data-color="#ffe600" style="background: #ffe600; box-shadow: 0 0 8px #ffe600;" title="AMOLED Ultra Yellow"></button>
-                                <button class="color-swatch" data-color="#ff007f" style="background: #ff007f; box-shadow: 0 0 8px #ff007f;" title="AMOLED Hot Pink"></button>
-                                <button class="color-swatch" data-color="#b026ff" style="background: #b026ff; box-shadow: 0 0 8px #b026ff;" title="AMOLED Neon Purple"></button>
-                                <button class="color-swatch" data-color="#ffffff" style="background: #ffffff; box-shadow: 0 0 8px #ffffff;" title="AMOLED Pure White"></button>
+                                <button class="color-swatch active" data-color="#93c5fd" style="background: #93c5fd;" title="Soft Sky Mist"></button>
+                                <button class="color-swatch" data-color="#86efac" style="background: #86efac;" title="Soft Sage Mint"></button>
+                                <button class="color-swatch" data-color="#fde68a" style="background: #fde68a;" title="Soft Warm Sand"></button>
+                                <button class="color-swatch" data-color="#f9a8d4" style="background: #f9a8d4;" title="Soft Blush Rose"></button>
+                                <button class="color-swatch" data-color="#c4b5fd" style="background: #c4b5fd;" title="Soft Lavender"></button>
+                                <button class="color-swatch" data-color="#e2e8f0" style="background: #e2e8f0;" title="Soft Pearl"></button>
+                            </div>
+                        </div>
+
+                        <div class="robo-lab-row">
+                            <span class="lab-label">Preview Dynamic Island Animations</span>
+                            <div class="pill-preview-strip">
+                                <button class="sim-pill-btn" data-sim="charging">Charging Wattage</button>
+                                <button class="sim-pill-btn" data-sim="earbuds">Earbuds</button>
+                                <button class="sim-pill-btn" data-sim="wifi">Wi-Fi</button>
+                                <button class="sim-pill-btn" data-sim="bluetooth">Bluetooth</button>
                             </div>
                         </div>
 
                         <div class="robo-lab-row toggle-row">
                             <div>
-                                <span class="lab-label">Chroma Rainbow RGB Mode</span>
-                                <p class="lab-subtext">Robot eyes smoothly morph across the entire AMOLED neon spectrum</p>
+                                <span class="lab-label">Live Hardware Connection Animations</span>
+                                <p class="lab-subtext">Show soft Dynamic Island pills for charger wattage, Wi-Fi, earbuds &amp; Bluetooth</p>
+                            </div>
+                            <label class="switch">
+                                <input type="checkbox" id="chk-hw-alerts" checked>
+                                <span class="slider round"></span>
+                            </label>
+                        </div>
+
+                        <div class="robo-lab-row toggle-row">
+                            <div>
+                                <span class="lab-label">Soft Pastel Chroma Cycle</span>
+                                <p class="lab-subtext">Gently shifts eye tint across muted pastel hues</p>
                             </div>
                             <label class="switch">
                                 <input type="checkbox" id="chk-rainbow-mode">
@@ -285,7 +358,7 @@
                         <div class="robo-lab-row toggle-row">
                             <div>
                                 <span class="lab-label">Follow Mouse Cursor</span>
-                                <p class="lab-subtext">Robo eyes realistically track your mouse movement across the desktop</p>
+                                <p class="lab-subtext">Eyes subtly track desktop cursor movement</p>
                             </div>
                             <label class="switch">
                                 <input type="checkbox" id="chk-follow-mouse" checked>
@@ -295,8 +368,8 @@
 
                         <div class="robo-lab-row toggle-row">
                             <div>
-                                <span class="lab-label">Auto-Hide During Video (YouTube & Web Video)</span>
-                                <p class="lab-subtext">Hides island only when watching video in YouTube or browser; automatically restores on Home Screen</p>
+                                <span class="lab-label">Auto-Hide During Video</span>
+                                <p class="lab-subtext">Hides in YouTube or video players; always stays visible on Home Screen</p>
                             </div>
                             <label class="switch">
                                 <input type="checkbox" id="chk-autohide-video">
@@ -307,7 +380,7 @@
                         <div class="robo-lab-row toggle-row">
                             <div>
                                 <span class="lab-label">Auto-Hide While Browsing</span>
-                                <p class="lab-subtext">Hides island only while in Chrome, Edge, or Brave; never hides on Home Screen / Desktop</p>
+                                <p class="lab-subtext">Hides inside browsers; restores on Windows Desktop</p>
                             </div>
                             <label class="switch">
                                 <input type="checkbox" id="chk-autohide-idle">
@@ -318,7 +391,7 @@
                         <div class="robo-lab-row toggle-row">
                             <div>
                                 <span class="lab-label">Top Screen Edge Hover Peek</span>
-                                <p class="lab-subtext">Move cursor to top screen edge to gently reveal island while browsing without disappearing</p>
+                                <p class="lab-subtext">Reveal auto-hidden island when moving pointer to the top edge</p>
                             </div>
                             <label class="switch">
                                 <input type="checkbox" id="chk-hover-peek" checked>
@@ -328,8 +401,8 @@
 
                         <div class="robo-lab-row toggle-row">
                             <div>
-                                <span class="lab-label">Futuristic Audio Chimes</span>
-                                <p class="lab-subtext">Subtle procedural sound effects for winks, timer alerts, and quick actions</p>
+                                <span class="lab-label">Soft Audio Chimes</span>
+                                <p class="lab-subtext">Gentle tones for winks, connections, and focus timer completion</p>
                             </div>
                             <label class="switch">
                                 <input type="checkbox" id="chk-sound-fx" checked>
@@ -338,7 +411,7 @@
                         </div>
 
                         <div class="settings-save-indicator">
-                            <span class="settings-pill-badge">💾 Preferences & Auto-Hide settings auto-saved persistently</span>
+                            <span class="settings-pill-badge">Preferences saved automatically across restarts</span>
                         </div>
                     </div>
                 </section>
@@ -347,75 +420,93 @@
                 <section id="tab-tools" class="tab-panel">
                     <div class="tools-grid">
                         <button id="tool-snip" class="tool-tile">
-                            <div class="tool-icon-circle icon-amber">
-                                <svg viewBox="0 0 24 24" width="16" height="16"><path fill="currentColor" d="M9.64 7.64c.23-.5.36-1.05.36-1.64 0-2.21-1.79-4-4-4S2 3.79 2 6s1.79 4 4 4c.59 0 1.14-.13 1.64-.36L10 12l-2.36 2.36C7.14 14.13 6.59 14 6 14c-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4c0-.59-.13-1.14-.36-1.64L12 14l7 7h3v-1L9.64 7.64zM6 8c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm0 12c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm6-7.5c-.28 0-.5-.22-.5-.5s.22-.5.5-.5.5.22.5.5-.22.5-.5.5zM19 3l-6 6 2 2 7-7V3h-3z"/></svg>
+                            <div class="tool-icon-circle icon-sand">
+                                <svg viewBox="0 0 24 24" width="14" height="14"><path fill="currentColor" d="M9.64 7.64c.23-.5.36-1.05.36-1.64 0-2.21-1.79-4-4-4S2 3.79 2 6s1.79 4 4 4c.59 0 1.14-.13 1.64-.36L10 12l-2.36 2.36C7.14 14.13 6.59 14 6 14c-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4c0-.59-.13-1.14-.36-1.64L12 14l7 7h3v-1L9.64 7.64zM6 8c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm0 12c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm6-7.5c-.28 0-.5-.22-.5-.5s.22-.5.5-.5.5.22.5.5-.22.5-.5.5zM19 3l-6 6 2 2 7-7V3h-3z"/></svg>
                             </div>
-                            <span class="tool-title">Snipping Tool</span>
-                            <span class="tool-desc">Win+Shift+S</span>
+                            <div class="tool-text-col">
+                                <span class="tool-title">Snipping Tool</span>
+                                <span class="tool-desc">Win+Shift+S</span>
+                            </div>
                         </button>
 
                         <button id="tool-taskmgr" class="tool-tile">
-                            <div class="tool-icon-circle icon-cyan">
-                                <svg viewBox="0 0 24 24" width="16" height="16"><path fill="currentColor" d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 14h-2v-4h2v4zm0-6h-2V7h2v4zm4 6h-2v-8h2v8zm-8 0H6v-2h2v2z"/></svg>
+                            <div class="tool-icon-circle icon-sky">
+                                <svg viewBox="0 0 24 24" width="14" height="14"><path fill="currentColor" d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 14h-2v-4h2v4zm0-6h-2V7h2v4zm4 6h-2v-8h2v8zm-8 0H6v-2h2v2z"/></svg>
                             </div>
-                            <span class="tool-title">Task Manager</span>
-                            <span class="tool-desc">Ctrl+Shift+Esc</span>
+                            <div class="tool-text-col">
+                                <span class="tool-title">Task Manager</span>
+                                <span class="tool-desc">Ctrl+Shift+Esc</span>
+                            </div>
                         </button>
 
                         <button id="tool-calc" class="tool-tile">
-                            <div class="tool-icon-circle icon-blue">
-                                <svg viewBox="0 0 24 24" width="16" height="16"><path fill="currentColor" d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-6 2h5v2h-5V5zm-6 0h4v2H7V5zm0 4h4v2H7V9zm6 0h5v2h-5V9zm-6 4h4v2H7v-2zm6 0h5v2h-5v-2zm-6 4h4v2H7v-2zm6 0h5v2h-5v-2z"/></svg>
+                            <div class="tool-icon-circle icon-lavender">
+                                <svg viewBox="0 0 24 24" width="14" height="14"><path fill="currentColor" d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-6 2h5v2h-5V5zm-6 0h4v2H7V5zm0 4h4v2H7V9zm6 0h5v2h-5V9zm-6 4h4v2H7v-2zm6 0h5v2h-5v-2zm-6 4h4v2H7v-2zm6 0h5v2h-5v-2z"/></svg>
                             </div>
-                            <span class="tool-title">Calculator</span>
-                            <span class="tool-desc">calc.exe</span>
+                            <div class="tool-text-col">
+                                <span class="tool-title">Calculator</span>
+                                <span class="tool-desc">calc.exe</span>
+                            </div>
                         </button>
 
                         <button id="tool-notepad" class="tool-tile">
-                            <div class="tool-icon-circle icon-purple">
-                                <svg viewBox="0 0 24 24" width="16" height="16"><path fill="currentColor" d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>
+                            <div class="tool-icon-circle icon-lavender">
+                                <svg viewBox="0 0 24 24" width="14" height="14"><path fill="currentColor" d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>
                             </div>
-                            <span class="tool-title">Quick Notes</span>
-                            <span class="tool-desc">notepad.exe</span>
+                            <div class="tool-text-col">
+                                <span class="tool-title">Quick Notes</span>
+                                <span class="tool-desc">notepad.exe</span>
+                            </div>
                         </button>
 
                         <button id="tool-terminal" class="tool-tile">
-                            <div class="tool-icon-circle icon-green">
-                                <svg viewBox="0 0 24 24" width="16" height="16"><path fill="currentColor" d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 14H4V8h16v10zm-2-1h-6v-2h6v2zM7.5 17l-1.41-1.41L8.67 13l-2.58-2.59L7.5 9l4 4-4 4z"/></svg>
+                            <div class="tool-icon-circle icon-sage">
+                                <svg viewBox="0 0 24 24" width="14" height="14"><path fill="currentColor" d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 14H4V8h16v10zm-2-1h-6v-2h6v2zM7.5 17l-1.41-1.41L8.67 13l-2.58-2.59L7.5 9l4 4-4 4z"/></svg>
                             </div>
-                            <span class="tool-title">Terminal</span>
-                            <span class="tool-desc">PowerShell</span>
+                            <div class="tool-text-col">
+                                <span class="tool-title">Terminal</span>
+                                <span class="tool-desc">PowerShell</span>
+                            </div>
                         </button>
 
                         <button id="tool-sound" class="tool-tile">
-                            <div class="tool-icon-circle icon-cyan">
-                                <svg viewBox="0 0 24 24" width="16" height="16"><path fill="currentColor" d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
+                            <div class="tool-icon-circle icon-sky">
+                                <svg viewBox="0 0 24 24" width="14" height="14"><path fill="currentColor" d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
                             </div>
-                            <span class="tool-title">Sound Mixer</span>
-                            <span class="tool-desc">Audio Control</span>
+                            <div class="tool-text-col">
+                                <span class="tool-title">Sound Mixer</span>
+                                <span class="tool-desc">Audio Control</span>
+                            </div>
                         </button>
 
                         <button id="tool-settings" class="tool-tile">
-                            <div class="tool-icon-circle icon-green">
-                                <svg viewBox="0 0 24 24" width="16" height="16"><path fill="currentColor" d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>
+                            <div class="tool-icon-circle icon-sage">
+                                <svg viewBox="0 0 24 24" width="14" height="14"><path fill="currentColor" d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>
                             </div>
-                            <span class="tool-title">Settings</span>
-                            <span class="tool-desc">ms-settings:</span>
+                            <div class="tool-text-col">
+                                <span class="tool-title">Settings</span>
+                                <span class="tool-desc">ms-settings:</span>
+                            </div>
                         </button>
 
                         <button id="tool-lock" class="tool-tile">
-                            <div class="tool-icon-circle icon-pink">
-                                <svg viewBox="0 0 24 24" width="16" height="16"><path fill="currentColor" d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg>
+                            <div class="tool-icon-circle icon-rose">
+                                <svg viewBox="0 0 24 24" width="14" height="14"><path fill="currentColor" d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg>
                             </div>
-                            <span class="tool-title">Lock Screen</span>
-                            <span class="tool-desc">Win+L</span>
+                            <div class="tool-text-col">
+                                <span class="tool-title">Lock Screen</span>
+                                <span class="tool-desc">Win+L</span>
+                            </div>
                         </button>
 
                         <button id="tool-hide" class="tool-tile">
-                            <div class="tool-icon-circle icon-amber">
-                                <svg viewBox="0 0 24 24" width="16" height="16"><path fill="currentColor" d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg>
+                            <div class="tool-icon-circle icon-sand">
+                                <svg viewBox="0 0 24 24" width="14" height="14"><path fill="currentColor" d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg>
                             </div>
-                            <span class="tool-title">Hide Island</span>
-                            <span class="tool-desc">Alt+H</span>
+                            <div class="tool-text-col">
+                                <span class="tool-title">Hide Island</span>
+                                <span class="tool-desc">Alt+H</span>
+                            </div>
                         </button>
                     </div>
 
@@ -423,8 +514,8 @@
                     <div class="pomodoro-card">
                         <div class="pomodoro-header">
                             <div class="pomo-title-wrap">
-                                <span class="pomo-title">⏱️ Productivity Focus Timer</span>
-                                <span id="pomo-status-tag" class="pomo-badge tag-cyan">Ready</span>
+                                <span class="pomo-title">Focus Timer</span>
+                                <span id="pomo-status-tag" class="pomo-badge tag-sky">Ready</span>
                             </div>
                             <div class="pomo-presets">
                                 <button class="pomo-preset-btn active" data-mins="25">25m Focus</button>
@@ -436,12 +527,12 @@
                             <div class="pomodoro-display">
                                 <span id="pomo-time-display">25:00</span>
                                 <div class="pomo-progress-track">
-                                    <div id="pomo-progress-bar" class="pomo-progress-fill" style="width: 100%;"></div>
+                                    <div id="pomo-progress-bar" class="pomo-progress-fill" style="width: 0%;"></div>
                                 </div>
                             </div>
                             <div class="pomodoro-actions">
                                 <button id="btn-pomo-toggle" class="pomo-btn primary">▶ Start Focus</button>
-                                <button id="btn-pomo-reset" class="pomo-btn secondary">↺ Reset</button>
+                                <button id="btn-pomo-reset" class="pomo-btn secondary">Reset</button>
                             </div>
                         </div>
                     </div>
@@ -450,7 +541,7 @@
                     <div class="clipboard-preview-card">
                         <div class="clipboard-card-header">
                             <div class="clipboard-title-group">
-                                <span class="clip-label">📋 Live Clipboard Preview</span>
+                                <span class="clip-label">Clipboard Preview</span>
                                 <span id="clip-char-count" class="clip-count-tag">0 chars</span>
                             </div>
                             <div class="clipboard-action-btns">
@@ -463,7 +554,7 @@
                     </div>
 
                     <div class="island-info-footer">
-                        <span>Robo Island • Toggle: <strong>Alt+I</strong> • Hide/Show: <strong>Alt+H</strong> • Mute: <strong>Alt+M</strong></span>
+                        <span>Robo Island • Toggle: <strong>Alt+I</strong> • Hide Completely: <strong>Alt+H</strong> • Mute: <strong>Alt+M</strong></span>
                     </div>
                 </section>
             </div>

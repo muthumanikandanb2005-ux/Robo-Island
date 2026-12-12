@@ -17,27 +17,35 @@ process.on('unhandledRejection', (reason) => {
 const mediaService = require('./media-service');
 const systemService = require('./system-service');
 const settingsService = require('./settings-service');
+const deviceService = require('./device-service');
+const lyricsService = require('./lyrics-service');
 
 let mainWindow = null;
 let tray = null;
 let isPinned = settingsService.get('isPinned', false);
 let isExpanded = false;
 let isHidden = false;
+let isManualHidden = false;
 let isAutoHideOnVideo = settingsService.get('autohideVideo', false);
 let isAutoHideBrowsing = settingsService.get('autohideBrowsing', false);
 let isHoverPeekEnabled = settingsService.get('hoverPeek', true);
 let isAlwaysOnTop = settingsService.get('alwaysOnTop', true);
+let isHardwareAlertsEnabled = settingsService.get('hardwareAlerts', true);
 
-// Peeking & Hover Protection for Flawless Auto-Hide
+// Peeking, Live Activity Pill & Hover Protection
 let isPeeking = false;
 let isMouseOverIsland = false;
+let isActivityActive = false;
+let activityTimer = null;
 let peekLeaveTimer = null;
+let hideTimeoutTimer = null;
 let lastMediaState = null;
 
-// Geometry configuration: Ultra-compact, non-disturbing tiny eyes
+// Geometry configuration: Compact eyes pill, Live Hardware Activity Pill, and Spacious Soft Dashboard
 const SIZES = {
-    collapsed: { width: 110, height: 32, y: 4 },
-    expanded: { width: 580, height: 380, y: 8 }
+    collapsed: { width: 116, height: 34, y: 4 },
+    activity: { width: 320, height: 56, y: 6 },
+    expanded: { width: 590, height: 430, y: 8 }
 };
 
 let cachedDisplayBounds = { width: 1920, height: 1080 };
@@ -148,6 +156,31 @@ function createWindow() {
         }
     });
 
+    // Fetch synced lyrics & fallback album art asynchronously on track change
+    mediaService.on('track-changed', async (mediaData) => {
+        if (!mainWindow || mainWindow.isDestroyed()) return;
+        if (mediaData && mediaData.success && mediaData.title) {
+            mainWindow.webContents.send('lyrics-update', { status: 'loading', key: mediaData.trackKey || '' });
+            const lyrics = await lyricsService.fetchLyricsForMedia(mediaData);
+            if (lyrics && mainWindow && !mainWindow.isDestroyed()) {
+                mainWindow.webContents.send('lyrics-update', lyrics);
+            }
+        } else {
+            mainWindow.webContents.send('lyrics-update', { status: 'idle', found: false, lines: [], plainLines: [] });
+        }
+    });
+
+    // Wire Native Hardware Telemetry & Connection Animations (Charging Wattage, Wi-Fi, Earbuds, Bluetooth)
+    deviceService.on('telemetry', (telemetry) => {
+        if (mainWindow && !mainWindow.isDestroyed()) {
+            mainWindow.webContents.send('device-telemetry', telemetry);
+        }
+    });
+
+    deviceService.on('hardware-event', (hwEvent) => {
+        triggerHardwareNotification(hwEvent);
+    });
+
     // Wire System Service events
     systemService.on('stats', (statsData) => {
         if (mainWindow && !mainWindow.isDestroyed()) {
@@ -159,8 +192,65 @@ function createWindow() {
     startCursorTracking();
 }
 
+function triggerHardwareNotification(hwEvent) {
+    if (!hwEvent || !mainWindow || mainWindow.isDestroyed()) return;
+
+    // Never wake up or show overlay if user explicitly pressed Alt+H to hide completely
+    if (isManualHidden) return;
+
+    // Send event to renderer for expanded banner + pill canvas
+    mainWindow.webContents.send('hardware-event', hwEvent);
+
+    if (!isHardwareAlertsEnabled) return;
+
+    // If collapsed, morph the top center pill cleanly into the Live Hardware Pill!
+    if (!isExpanded) {
+        isActivityActive = true;
+        if (isHidden) {
+            isHidden = false;
+            try { mainWindow.setOpacity(1); } catch (e) {}
+            mainWindow.showInactive();
+            mainWindow.webContents.send('island-visibility-changed', true);
+        }
+
+        const x = getCenteredX(SIZES.activity.width);
+        mainWindow.setBounds({
+            x,
+            y: SIZES.activity.y,
+            width: SIZES.activity.width,
+            height: SIZES.activity.height
+        }, true);
+        mainWindow.webContents.send('activity-pill-state', { active: true, event: hwEvent });
+
+        if (activityTimer) clearTimeout(activityTimer);
+        const duration = (hwEvent.type === 'charging' || hwEvent.type === 'earbuds') ? 4400 : 3400;
+        activityTimer = setTimeout(() => {
+            activityTimer = null;
+            isActivityActive = false;
+            if (!mainWindow || mainWindow.isDestroyed()) return;
+            mainWindow.webContents.send('activity-pill-state', { active: false });
+            if (!isExpanded && !isManualHidden) {
+                const cx = getCenteredX(SIZES.collapsed.width);
+                mainWindow.setBounds({
+                    x: cx,
+                    y: SIZES.collapsed.y,
+                    width: SIZES.collapsed.width,
+                    height: SIZES.collapsed.height
+                }, true);
+                evaluateAutoHide();
+            }
+        }, duration);
+    }
+}
+
 function evaluateAutoHide(mediaData) {
     if (mediaData) lastMediaState = mediaData;
+
+    // CRITICAL: If hidden manually via Alt+H, stay completely hidden even on Desktop/Home Screen!
+    if (isManualHidden) {
+        return;
+    }
+
     const data = lastMediaState || {};
 
     const isDesktop = (data.isDesktop === true);
@@ -171,8 +261,8 @@ function evaluateAutoHide(mediaData) {
     const isVideoApp = (data.isVideoApp === true);
     const isPlaying = (data.status === 'Playing');
 
-    // Rule 0: Never hide if pinned or expanded
-    if (isExpanded || isPinned) {
+    // Rule 0: Never hide if pinned or expanded or showing live hardware animation pill
+    if (isExpanded || isPinned || isActivityActive) {
         if (isHidden) showIsland();
         return;
     }
@@ -182,7 +272,7 @@ function evaluateAutoHide(mediaData) {
         return;
     }
 
-    // Rule 2: Home Screen (Desktop): ALWAYS VISIBLE! NEVER HIDE!
+    // Rule 2: Home Screen (Desktop): ALWAYS VISIBLE! NEVER AUTO-HIDE!
     if (isDesktop) {
         if (isHidden) {
             showIsland();
@@ -207,8 +297,12 @@ function evaluateAutoHide(mediaData) {
 function resizeIsland(expanded) {
     if (!mainWindow || mainWindow.isDestroyed()) return;
     isExpanded = expanded;
-    if (expanded && isHidden) {
-        showIsland();
+    if (expanded) {
+        isManualHidden = false;
+        isActivityActive = false;
+        if (activityTimer) { clearTimeout(activityTimer); activityTimer = null; }
+        if (isHidden) showIsland({ force: true });
+        mainWindow.webContents.send('activity-pill-state', { active: false });
     }
     const targetSize = expanded ? SIZES.expanded : SIZES.collapsed;
     const targetX = getCenteredX(targetSize.width);
@@ -223,6 +317,7 @@ function resizeIsland(expanded) {
     }, true);
 
     if (expanded) {
+        try { mainWindow.setOpacity(1); } catch (e) {}
         mainWindow.show();
         mainWindow.focus();
     }
@@ -231,37 +326,74 @@ function resizeIsland(expanded) {
 }
 
 function toggleIsland() {
-    if (isHidden) {
-        showIsland();
+    if (isManualHidden || isHidden) {
+        isManualHidden = false;
+        showIsland({ force: true });
     }
     resizeIsland(!isExpanded);
 }
 
-function hideIsland() {
-    if (!mainWindow || mainWindow.isDestroyed() || isHidden || isPinned || isExpanded || isPeeking || isMouseOverIsland) return;
+function hideIsland(opts = {}) {
+    const manual = opts.manual === true;
+    if (!mainWindow || mainWindow.isDestroyed()) return;
+    if (!manual && (isHidden || isPinned || isExpanded || isPeeking || isMouseOverIsland || isActivityActive)) return;
+
+    if (manual) {
+        isManualHidden = true;
+        isPeeking = false;
+        isActivityActive = false;
+        if (activityTimer) { clearTimeout(activityTimer); activityTimer = null; }
+        if (peekLeaveTimer) { clearTimeout(peekLeaveTimer); peekLeaveTimer = null; }
+        mainWindow.webContents.send('activity-pill-state', { active: false });
+    }
+
     isHidden = true;
+    if (hideTimeoutTimer) { clearTimeout(hideTimeoutTimer); hideTimeoutTimer = null; }
     mainWindow.webContents.send('island-visibility-changed', false);
-    setTimeout(() => {
-        if (isHidden && mainWindow && !mainWindow.isDestroyed() && !isPeeking && !isMouseOverIsland) {
+
+    hideTimeoutTimer = setTimeout(() => {
+        hideTimeoutTimer = null;
+        if (isHidden && mainWindow && !mainWindow.isDestroyed()) {
+            try { mainWindow.setOpacity(0); } catch (e) {}
             mainWindow.hide();
         }
-    }, 220);
+    }, manual ? 150 : 210);
     updateTray();
 }
 
-function showIsland() {
+function showIsland(opts = {}) {
     if (!mainWindow || mainWindow.isDestroyed()) return;
+    if (isManualHidden && !opts.force) return;
+
+    isManualHidden = false;
     isHidden = false;
-    mainWindow.show();
+    if (hideTimeoutTimer) { clearTimeout(hideTimeoutTimer); hideTimeoutTimer = null; }
+
+    const targetSize = isExpanded ? SIZES.expanded : (isActivityActive ? SIZES.activity : SIZES.collapsed);
+    const targetX = getCenteredX(targetSize.width);
+    mainWindow.setBounds({
+        x: targetX,
+        y: targetSize.y,
+        width: targetSize.width,
+        height: targetSize.height
+    }, false);
+
+    try { mainWindow.setOpacity(1); } catch (e) {}
+    if (isExpanded) {
+        mainWindow.show();
+    } else {
+        mainWindow.showInactive();
+    }
     mainWindow.webContents.send('island-visibility-changed', true);
     updateTray();
 }
 
 function toggleIslandVisibility() {
-    if (isHidden) {
-        showIsland();
+    if (isManualHidden || isHidden) {
+        isManualHidden = false;
+        showIsland({ force: true });
     } else {
-        hideIsland();
+        hideIsland({ manual: true });
     }
 }
 
@@ -331,6 +463,7 @@ function startCursorTracking() {
     if (cursorTrackingInterval) return;
     cursorTrackingInterval = setInterval(() => {
         if (!isTrackingEnabled || !mainWindow || mainWindow.isDestroyed()) return;
+        if (isManualHidden) return;
         try {
             const point = screen.getCursorScreenPoint();
             const screenWidth = cachedDisplayBounds.width || 1920;
@@ -500,8 +633,8 @@ ipcMain.on('system-action', (event, payload) => {
 });
 
 ipcMain.on('toggle-visibility', () => toggleIslandVisibility());
-ipcMain.on('hide-island', () => hideIsland());
-ipcMain.on('show-island', () => showIsland());
+ipcMain.on('hide-island', () => hideIsland({ manual: true }));
+ipcMain.on('show-island', () => showIsland({ force: true }));
 ipcMain.on('set-autohide-video', (event, val) => {
     isAutoHideOnVideo = (val === true);
     settingsService.set('autohideVideo', isAutoHideOnVideo);
@@ -517,6 +650,69 @@ ipcMain.on('set-autohide-browsing', (event, val) => {
 ipcMain.on('set-hover-peek', (event, val) => {
     isHoverPeekEnabled = (val !== false);
     settingsService.set('hoverPeek', isHoverPeekEnabled);
+});
+
+ipcMain.on('set-hardware-alerts', (event, val) => {
+    isHardwareAlertsEnabled = (val !== false);
+    settingsService.set('hardwareAlerts', isHardwareAlertsEnabled);
+});
+
+ipcMain.on('request-initial-data', async () => {
+    if (!mainWindow || mainWindow.isDestroyed()) return;
+    if (deviceService.lastTelemetry) {
+        mainWindow.webContents.send('device-telemetry', deviceService.lastTelemetry);
+    }
+    if (mediaService.currentMedia && mediaService.currentMedia.success) {
+        mainWindow.webContents.send('media-update', mediaService.currentMedia);
+        const lyrics = await lyricsService.fetchLyricsForMedia(mediaService.currentMedia);
+        if (lyrics && mainWindow && !mainWindow.isDestroyed()) {
+            mainWindow.webContents.send('lyrics-update', lyrics);
+        }
+    }
+});
+
+ipcMain.on('simulate-hardware-event', (event, kind) => {
+    const t = deviceService.lastTelemetry || {};
+    const power = t.power || {};
+    const wifi = t.wifi || {};
+    const samples = {
+        charging: {
+            type: 'charging',
+            state: 'connected',
+            title: 'Fast Charging',
+            subtitle: `${power.chargeWatts > 0 ? power.chargeWatts : 65.0}W • ${power.percent || 87}%`,
+            watts: power.chargeWatts > 0 ? power.chargeWatts : 65.0,
+            percent: power.percent || 87
+        },
+        wifi: {
+            type: 'wifi',
+            state: 'connected',
+            title: 'Wi-Fi Connected',
+            subtitle: `${wifi.ssid || 'Studio-5G Wi-Fi'} • ${wifi.signal || 92}%`,
+            ssid: wifi.ssid || 'Studio-5G Wi-Fi',
+            signal: wifi.signal || 92
+        },
+        earbuds: {
+            type: 'earbuds',
+            state: 'connected',
+            title: 'Earbuds Connected',
+            subtitle: 'GOBOULT Buds • 90%',
+            deviceName: 'GOBOULT Buds',
+            battery: 90,
+            kind: 'earbuds'
+        },
+        bluetooth: {
+            type: 'bluetooth',
+            state: 'connected',
+            title: 'Bluetooth Connected',
+            subtitle: 'Wireless Device Paired',
+            deviceName: 'Wireless Device',
+            battery: null,
+            kind: 'bluetooth'
+        }
+    };
+    const ev = samples[kind] || samples.charging;
+    triggerHardwareNotification(ev);
 });
 
 ipcMain.on('show-mini-context-menu', (event) => {
@@ -569,6 +765,7 @@ app.whenReady().then(createWindow);
 app.on('window-all-closed', () => {
     stopCursorTracking();
     mediaService.destroy();
+    deviceService.destroy();
     systemService.stopPolling();
     if (process.platform !== 'darwin') {
         app.quit();
@@ -579,5 +776,6 @@ app.on('will-quit', () => {
     try { globalShortcut.unregisterAll(); } catch(e){}
     stopCursorTracking();
     mediaService.destroy();
+    deviceService.destroy();
     systemService.stopPolling();
 });

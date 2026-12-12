@@ -1,14 +1,31 @@
-// Robo Island - Ultra-Smooth & Battery-Efficient Controller
-const { ipcRenderer } = require('electron');
+// Robo Island - Soft Luxury Controller (Media, Album Art, Synced Lyrics & Live Hardware Animations)
+const { ipcRenderer, clipboard } = require('electron');
 
 // DOM Elements
 const islandContainer = document.getElementById('island-container');
 const collapsedView = document.getElementById('collapsed-view');
 const expandedView = document.getElementById('expanded-view');
 
-// Mini View DOM
+// Mini & Activity Pill DOM
 const miniCanvas = document.getElementById('mini-eyes-canvas');
 const miniAudioDot = document.getElementById('mini-audio-dot');
+const activityPillView = document.getElementById('activity-pill-view');
+const activityVisual = document.getElementById('activity-visual');
+const activityTitle = document.getElementById('activity-title');
+const activitySubtitle = document.getElementById('activity-subtitle');
+const activityMetricBadge = document.getElementById('activity-metric-badge');
+const activityMetricText = document.getElementById('activity-metric-text');
+const activityProgressFill = document.getElementById('activity-progress-fill');
+
+// Expanded Hardware Banner & Telemetry Header DOM
+const expandedHwBanner = document.getElementById('expanded-hw-banner');
+const expandedHwIcon = document.getElementById('expanded-hw-icon');
+const expandedHwTitle = document.getElementById('expanded-hw-title');
+const expandedHwSub = document.getElementById('expanded-hw-sub');
+const expandedHwPill = document.getElementById('expanded-hw-pill');
+const hwConnPill = document.getElementById('hw-conn-pill');
+const hwConnIcon = document.getElementById('hw-conn-icon');
+const hwConnLabel = document.getElementById('hw-conn-label');
 
 // Header DOM
 const largeCanvas = document.getElementById('large-eyes-canvas');
@@ -17,14 +34,18 @@ const roboMoodTag = document.getElementById('robo-mood-tag');
 const batteryIndicator = document.getElementById('battery-indicator');
 const batteryIcon = document.getElementById('battery-icon');
 const batteryPct = document.getElementById('battery-pct');
+const batteryWatts = document.getElementById('battery-watts');
 const btnPin = document.getElementById('btn-pin');
 const btnCollapse = document.getElementById('btn-collapse');
 
-// Media DOM
+// Media & Lyrics DOM
+const mediaLayoutWrapper = document.getElementById('media-layout-wrapper');
+const mediaThumbImg = document.getElementById('media-thumb-img');
 const vinylDisc = document.getElementById('vinyl-disc');
 const mediaWaveCanvas = document.getElementById('media-wave-canvas');
 const mediaSourceBadge = document.getElementById('media-source-badge');
 const mediaStatusBadge = document.getElementById('media-status-badge');
+const btnLyricsTheater = document.getElementById('btn-lyrics-theater');
 const trackTitle = document.getElementById('track-title');
 const trackArtist = document.getElementById('track-artist');
 const timeCurrent = document.getElementById('time-current');
@@ -32,7 +53,6 @@ const timeTotal = document.getElementById('time-total');
 const timelineProgress = document.getElementById('timeline-progress');
 const timelineClickableArea = document.getElementById('timeline-clickable-area');
 const timelineTooltip = document.getElementById('timeline-tooltip');
-const timelineThumb = document.getElementById('timeline-thumb');
 const btnPrev = document.getElementById('btn-prev');
 const btnPlayPause = document.getElementById('btn-playpause');
 const btnNext = document.getElementById('btn-next');
@@ -41,6 +61,8 @@ const pauseIcon = document.getElementById('pause-icon');
 const btnMute = document.getElementById('btn-mute');
 const btnVolDown = document.getElementById('btn-voldown');
 const btnVolUp = document.getElementById('btn-volup');
+const lyricsStatusBadge = document.getElementById('lyrics-status-badge');
+const lyricsScrollArea = document.getElementById('lyrics-scroll-area');
 
 // Stats DOM
 const ramPercent = document.getElementById('ram-percent');
@@ -51,7 +73,9 @@ const ramStatusBadge = document.getElementById('ram-status-badge');
 const btnTrimMem = document.getElementById('btn-trim-mem');
 const cpuPercent = document.getElementById('cpu-percent');
 const cpuBarFill = document.getElementById('cpu-bar-fill');
-const cpuStatusBadge = document.getElementById('cpu-status-badge');
+const powerWattageBadge = document.getElementById('power-wattage-badge');
+const powerRateText = document.getElementById('power-rate-text');
+const wifiStatText = document.getElementById('wifi-stat-text');
 const disksContainer = document.getElementById('disks-container');
 
 // Apps DOM
@@ -62,11 +86,16 @@ const btnOpenTaskmgr = document.getElementById('btn-open-taskmgr');
 // Robo Lab DOM
 const moodBtns = document.querySelectorAll('.mood-btn');
 const colorSwatches = document.querySelectorAll('.color-swatch');
+const simPillBtns = document.querySelectorAll('.sim-pill-btn');
+const chkHwAlerts = document.getElementById('chk-hw-alerts');
+const chkRainbowMode = document.getElementById('chk-rainbow-mode');
 const chkFollowMouse = document.getElementById('chk-follow-mouse');
 const chkAutoHideVideo = document.getElementById('chk-autohide-video');
 const chkAutoHideIdle = document.getElementById('chk-autohide-idle');
+const chkHoverPeek = document.getElementById('chk-hover-peek');
+const chkSoundFx = document.getElementById('chk-sound-fx');
 
-// Tools DOM
+// Tools & Clipboard DOM
 const toolSnip = document.getElementById('tool-snip');
 const toolTaskmgr = document.getElementById('tool-taskmgr');
 const toolCalc = document.getElementById('tool-calc');
@@ -77,8 +106,6 @@ const toolSettings = document.getElementById('tool-settings');
 const toolLock = document.getElementById('tool-lock');
 const toolHide = document.getElementById('tool-hide');
 const islandToast = document.getElementById('island-toast');
-
-// Clipboard DOM
 const clipPreviewText = document.getElementById('clip-preview-text');
 const clipCharCount = document.getElementById('clip-char-count');
 const btnClipRefresh = document.getElementById('btn-clip-refresh');
@@ -93,43 +120,54 @@ const tabPanels = document.querySelectorAll('.tab-panel');
 let isExpanded = false;
 let isPinned = false;
 let currentMediaState = null;
-let localPlayPosition = 0;
+let anchorPlayPosition = 0;
+let anchorTimestamp = performance.now();
 let localDuration = 0;
 let isPlaying = false;
 let isScrubbing = false;
 let seekCooldown = 0;
-let lastMediaTitle = '';
+let lastMediaKey = '';
+let activeArtworkSrc = '';
+let nativeThumbSrc = '';
+let fallbackThumbSrc = '';
 let waveAnimFrameId = null;
 
+// Lyrics State
+let currentLyricsData = null;
+let activeLyricIndex = -1;
+let isTheaterLyrics = false;
+
+// Hardware Banner Timer
+let expandedBannerTimer = null;
+
 // ==========================================
-// 1. INITIALIZE ROBO EYES (BATTERY-OPTIMIZED)
+// 1. INITIALIZE ROBO EYES (SOFT PALETTE)
 // ==========================================
 const miniEyes = new RoboEyes(miniCanvas, {
     mini: true,
-    primaryColor: '#00f0ff'
+    primaryColor: '#93c5fd',
+    accentColor: '#f1f5f9'
 });
 
 const largeEyes = new RoboEyes(largeCanvas, {
     mini: false,
-    primaryColor: '#00f0ff'
+    primaryColor: '#93c5fd',
+    accentColor: '#f1f5f9'
 });
 
-// Since we start collapsed, pause large eyes immediately to save CPU/battery!
 largeEyes.pause();
 
-// Click large eyes to trigger cute wink
 roboAvatarWrapper.addEventListener('click', () => {
     largeEyes.triggerWink();
     miniEyes.triggerWink();
-    roboMoodTag.textContent = 'Winking! 😉';
+    playFuturisticChime('wink');
+    roboMoodTag.textContent = 'Winking';
     setTimeout(() => {
         roboMoodTag.textContent = 'Active • Online';
     }, 1200);
 });
 
-// Cursor Tracking Mode (Global Desktop + Local Fallback)
 let canTrackMouse = true;
-
 chkFollowMouse.addEventListener('change', (e) => {
     canTrackMouse = e.target.checked;
     largeEyes.trackMouse = canTrackMouse;
@@ -137,54 +175,40 @@ chkFollowMouse.addEventListener('change', (e) => {
     ipcRenderer.send('toggle-cursor-tracking', canTrackMouse);
 });
 
-// Real-time desktop-wide cursor tracking from Electron main process
 ipcRenderer.on('global-cursor-move', (event, data) => {
     if (!canTrackMouse || !data) return;
-    const { relX, relY } = data;
-    
-    // Collapsed mini eyes track mouse across entire desktop
-    miniEyes.lookAt(relX, relY);
-    
-    // Expanded large eyes track mouse across entire desktop
-    if (isExpanded) {
-        largeEyes.lookAt(relX, relY);
-    }
+    miniEyes.lookAt(data.relX, data.relY);
+    if (isExpanded) largeEyes.lookAt(data.relX, data.relY);
 });
 
-// Local window hover fallback
 window.addEventListener('mousemove', (e) => {
     if (!canTrackMouse) return;
     const width = window.innerWidth || 1;
     const height = window.innerHeight || 1;
     const relX = (e.clientX / width) * 2 - 1;
     const relY = (e.clientY / height) * 2 - 1;
-    
     miniEyes.lookAt(relX, relY);
-    if (isExpanded) {
-        largeEyes.lookAt(relX, relY);
-    }
+    if (isExpanded) largeEyes.lookAt(relX, relY);
 });
 
 // ==========================================
-// 2. EXPAND / COLLAPSE ORCHESTRATION & INTERACTIONS
+// 2. EXPAND / COLLAPSE / ACTIVITY PILL MORPH
 // ==========================================
-collapsedView.addEventListener('click', () => {
-    expandIsland();
-});
+collapsedView.addEventListener('click', () => expandIsland());
 
-// Double click mini eyes to toggle media playback without expanding
 collapsedView.addEventListener('dblclick', (e) => {
     e.stopPropagation();
     ipcRenderer.send('media-action', { action: 'playpause' });
     miniEyes.triggerWink();
 });
 
-// Right click mini eyes for quick native context menu
 collapsedView.addEventListener('contextmenu', (e) => {
     e.preventDefault();
     e.stopPropagation();
     ipcRenderer.send('show-mini-context-menu');
 });
+
+activityPillView.addEventListener('click', () => expandIsland());
 
 btnCollapse.addEventListener('click', (e) => {
     e.stopPropagation();
@@ -200,21 +224,23 @@ btnPin.addEventListener('click', (e) => {
 
 function expandIsland() {
     isExpanded = true;
-    islandContainer.classList.remove('collapsed');
+    islandContainer.classList.remove('collapsed', 'activity-mode');
     islandContainer.classList.add('expanded');
-    miniEyes.pause();   // Pause mini eyes loop when expanded to save CPU
-    largeEyes.resume(); // Start large eyes loop
+    if (activityPillView) activityPillView.style.display = 'none';
+    miniEyes.pause();
+    largeEyes.resume();
     if (isPlaying) startAudioWave();
     ipcRenderer.send('expand-island');
 }
 
 function collapseIsland() {
     isExpanded = false;
-    islandContainer.classList.remove('expanded');
+    islandContainer.classList.remove('expanded', 'activity-mode');
     islandContainer.classList.add('collapsed');
-    miniEyes.resume();  // Resume mini eyes loop
-    largeEyes.pause();  // Pause large eyes loop to save CPU & battery!
-    stopAudioWave();    // Pause wave loop
+    if (activityPillView) activityPillView.style.display = 'none';
+    miniEyes.resume();
+    largeEyes.pause();
+    stopAudioWave();
     ipcRenderer.send('collapse-island');
 }
 
@@ -225,14 +251,17 @@ ipcRenderer.on('island-state-changed', (event, payload) => {
     isPinned = pinned;
     btnPin.classList.toggle('active', pinned);
     if (expanded) {
-        islandContainer.classList.remove('collapsed');
+        islandContainer.classList.remove('collapsed', 'activity-mode');
         islandContainer.classList.add('expanded');
+        if (activityPillView) activityPillView.style.display = 'none';
         miniEyes.pause();
         largeEyes.resume();
         if (isPlaying) startAudioWave();
     } else {
         islandContainer.classList.remove('expanded');
-        islandContainer.classList.add('collapsed');
+        if (!islandContainer.classList.contains('activity-mode')) {
+            islandContainer.classList.add('collapsed');
+        }
         miniEyes.resume();
         largeEyes.pause();
         stopAudioWave();
@@ -240,29 +269,225 @@ ipcRenderer.on('island-state-changed', (event, payload) => {
 });
 
 // ==========================================
-// 3. TAB NAVIGATION (ON-DEMAND STATS)
+// 3. TAB NAVIGATION
 // ==========================================
 navTabs.forEach(tab => {
     tab.addEventListener('click', () => {
         navTabs.forEach(t => t.classList.remove('active'));
         tabPanels.forEach(p => p.classList.remove('active'));
-
         tab.classList.add('active');
         const targetId = tab.dataset.tab;
         const targetPanel = document.getElementById(targetId);
         if (targetPanel) targetPanel.classList.add('active');
-
-        if (targetId === 'tab-tools') {
-            updateClipboardPreview();
-        }
-
-        // Notify main process to only fetch stats on-demand
+        if (targetId === 'tab-tools') updateClipboardPreview();
         ipcRenderer.send('tab-changed', targetId);
     });
 });
 
+if (btnLyricsTheater) {
+    btnLyricsTheater.addEventListener('click', () => {
+        isTheaterLyrics = !isTheaterLyrics;
+        btnLyricsTheater.classList.toggle('active', isTheaterLyrics);
+        btnLyricsTheater.textContent = isTheaterLyrics ? 'Show Player' : 'Lyrics Focus';
+        if (mediaLayoutWrapper) {
+            mediaLayoutWrapper.classList.toggle('theater-lyrics', isTheaterLyrics);
+        }
+        scrollToActiveLyric(true);
+    });
+}
+
 // ==========================================
-// 4. MEDIA CONTROLS & SMOOTH PROGRESSIVE BAR
+// 4. HARDWARE ANIMATION PILLS (CHARGING WATTAGE / WIFI / EARBUDS / BT)
+// ==========================================
+function getHardwareSvg(type) {
+    if (type === 'charging' || type === 'charging-update') {
+        return `<svg class="anim-bolt" viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M11 21h-1l1-7H7.5c-.58 0-.57-.32-.38-.66.19-.34.05-.08.07-.12C8.48 10.94 10.42 7.54 13 3h1l-1 7h3.5c.49 0 .56.33.47.51l-.07.15C12.96 17.55 11 21 11 21z"/></svg>`;
+    }
+    if (type === 'wifi') {
+        return `<svg viewBox="0 0 24 24" width="18" height="18">
+            <path class="wifi-arc a3" fill="currentColor" d="M1 9l2 2c4.97-4.97 13.03-4.97 18 0l2-2C16.93 2.93 7.08 2.93 1 9z"/>
+            <path class="wifi-arc a2" fill="currentColor" d="M5 13l2 2c2.76-2.76 7.24-2.76 10 0l2-2c-3.87-3.87-10.13-3.87-14 0z"/>
+            <path class="wifi-arc a1" fill="currentColor" d="M9 17l3 3 3-3c-1.65-1.66-4.34-1.66-6 0z"/>
+        </svg>`;
+    }
+    if (type === 'earbuds') {
+        return `<svg class="anim-earbud" viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M12 3a9 9 0 0 0-9 9v7c0 1.1.9 2 2 2h4v-8H5v-1c0-3.87 3.13-7 7-7s7 3.13 7 7v1h-4v8h4c1.1 0 2-.9 2-2v-7a9 9 0 0 0-9-9z"/></svg>`;
+    }
+    return `<svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M17.71 7.71L12 2h-1v7.59L6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 11 14.41V22h1l5.71-5.71-4.3-4.29 4.3-4.29zM13 5.83l1.88 1.88L13 9.59V5.83zm1.88 10.46L13 18.17v-3.76l1.88 1.88z"/></svg>`;
+}
+
+const SVG_ICONS = {
+    bolt: `<svg viewBox="0 0 24 24" width="12" height="12"><path fill="currentColor" d="M11 21h-1l1-7H7.5c-.58 0-.57-.32-.38-.66.19-.34.05-.08.07-.12C8.48 10.94 10.42 7.54 13 3h1l-1 7h3.5c.49 0 .56.33.47.51l-.07.15C12.96 17.55 11 21 11 21z"/></svg>`,
+    battery: `<svg viewBox="0 0 24 24" width="12" height="12"><path fill="currentColor" d="M16 4h-2V2h-4v2H8C6.9 4 6 4.9 6 6v14c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2z"/></svg>`,
+    wifi: `<svg viewBox="0 0 24 24" width="12" height="12"><path fill="currentColor" d="M1 9l2 2c4.97-4.97 13.03-4.97 18 0l2-2C16.93 2.93 7.08 2.93 1 9zm8 8l3 3 3-3c-1.65-1.66-4.34-1.66-6 0zm-4-4l2 2c2.76-2.76 7.24-2.76 10 0l2-2C15.14 9.14 8.87 9.14 5 13z"/></svg>`,
+    earbuds: `<svg viewBox="0 0 24 24" width="12" height="12"><path fill="currentColor" d="M12 3a9 9 0 0 0-9 9v7c0 1.1.9 2 2 2h4v-8H5v-1c0-3.87 3.13-7 7-7s7 3.13 7 7v1h-4v8h4c1.1 0 2-.9 2-2v-7a9 9 0 0 0-9-9z"/></svg>`,
+    bluetooth: `<svg viewBox="0 0 24 24" width="12" height="12"><path fill="currentColor" d="M17.71 7.71L12 2h-1v7.59L6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 11 14.41V22h1l5.71-5.71-4.3-4.29 4.3-4.29zM13 5.83l1.88 1.88L13 9.59V5.83zm1.88 10.46L13 18.17v-3.76l1.88 1.88z"/></svg>`
+};
+
+function getMetricBadgeForEvent(ev) {
+    if (ev.type === 'charging' || ev.type === 'charging-update') {
+        if (ev.state === 'disconnected') return `${ev.percent ?? '--'}%`;
+        return ev.watts > 0 ? `${SVG_ICONS.bolt}<span>${ev.watts}W</span>` : `AC • ${ev.percent ?? '--'}%`;
+    }
+    if (ev.type === 'wifi') {
+        return ev.state === 'connected' ? `${ev.signal ?? 0}%` : 'Offline';
+    }
+    if (ev.type === 'earbuds') {
+        return ev.battery !== null && ev.battery !== undefined ? `${SVG_ICONS.earbuds}<span>${ev.battery}%</span>` : 'Audio';
+    }
+    return ev.state === 'connected' ? 'Paired' : 'Off';
+}
+
+function getTypeClass(evType) {
+    if (evType === 'charging' || evType === 'charging-update') return 'charging';
+    if (evType === 'wifi') return 'wifi';
+    if (evType === 'earbuds') return 'earbuds';
+    return 'bluetooth';
+}
+
+ipcRenderer.on('activity-pill-state', (event, state) => {
+    if (!state) return;
+    if (state.active && state.event && !isExpanded) {
+        const ev = state.event;
+        const tClass = getTypeClass(ev.type);
+        const isUpdate = (ev.type === 'charging-update');
+
+        islandContainer.classList.remove('collapsed', 'expanded');
+        islandContainer.classList.add('activity-mode');
+        activityPillView.style.display = 'flex';
+
+        if (!isUpdate) {
+            activityVisual.className = `activity-visual type-${tClass}`;
+            activityVisual.innerHTML = getHardwareSvg(ev.type);
+            playFuturisticChime(tClass === 'charging' ? 'save' : 'wink');
+        }
+
+        activityTitle.textContent = ev.title || 'Connected';
+        activitySubtitle.textContent = ev.subtitle || '';
+        activityMetricBadge.className = `activity-metric-badge badge-${tClass}`;
+        activityMetricText.innerHTML = getMetricBadgeForEvent(ev);
+        activityMetricText.style.display = 'inline-flex';
+        activityMetricText.style.alignItems = 'center';
+        activityMetricText.style.gap = '4px';
+
+        let barPct = 100;
+        if (typeof ev.percent === 'number') barPct = ev.percent;
+        else if (typeof ev.signal === 'number') barPct = ev.signal;
+        else if (typeof ev.battery === 'number') barPct = ev.battery;
+        if (activityProgressFill) {
+            activityProgressFill.style.width = `${Math.max(8, Math.min(100, barPct))}%`;
+        }
+    } else if (!state.active && !isExpanded) {
+        islandContainer.classList.remove('activity-mode');
+        islandContainer.classList.add('collapsed');
+        activityPillView.style.display = 'none';
+        miniEyes.resume();
+    }
+});
+
+ipcRenderer.on('hardware-event', (event, ev) => {
+    if (!ev) return;
+    if (isExpanded && expandedHwBanner) {
+        const tClass = getTypeClass(ev.type);
+        expandedHwIcon.innerHTML = getHardwareSvg(ev.type);
+        expandedHwIcon.className = `expanded-hw-icon type-${tClass}`;
+        expandedHwTitle.textContent = ev.title || 'Device Update';
+        expandedHwSub.textContent = ev.subtitle || '';
+        expandedHwPill.innerHTML = getMetricBadgeForEvent(ev);
+        expandedHwPill.style.display = 'inline-flex';
+        expandedHwPill.style.alignItems = 'center';
+        expandedHwPill.style.gap = '3px';
+        expandedHwBanner.style.display = 'flex';
+
+        if (ev.type !== 'charging-update') {
+            playFuturisticChime(tClass === 'charging' ? 'save' : 'wink');
+        }
+        if (expandedBannerTimer) clearTimeout(expandedBannerTimer);
+        expandedBannerTimer = setTimeout(() => {
+            expandedHwBanner.style.display = 'none';
+        }, 3800);
+    }
+});
+
+ipcRenderer.on('device-telemetry', (event, data) => {
+    if (!data) return;
+    const p = data.power || {};
+    const w = data.wifi || {};
+    const bt = Array.isArray(data.bluetooth) ? data.bluetooth : [];
+    const audio = data.audioOutput || {};
+
+    // Header Battery & Wattage Telemetry inside the Island
+    if (typeof p.percent === 'number') {
+        if (batteryPct) batteryPct.textContent = `${p.percent}%`;
+        if (batteryIcon) batteryIcon.innerHTML = p.online ? SVG_ICONS.bolt : SVG_ICONS.battery;
+        if (batteryIndicator) {
+            batteryIndicator.className = 'header-battery-pill' + (p.online ? ' charging' : (p.percent <= 20 ? ' low' : ''));
+        }
+        if (batteryWatts) {
+            if (p.online && p.chargeWatts > 0) {
+                batteryWatts.textContent = `${p.chargeWatts}W`;
+                batteryWatts.style.display = 'inline';
+            } else if (!p.online && p.dischargeWatts > 0) {
+                batteryWatts.textContent = `${p.dischargeWatts}W`;
+                batteryWatts.style.display = 'inline';
+            } else if (p.online) {
+                batteryWatts.textContent = 'AC';
+                batteryWatts.style.display = 'inline';
+            } else {
+                batteryWatts.style.display = 'none';
+            }
+        }
+    }
+
+    // Header Connectivity Telemetry Pill (Prioritize connected earbuds, else Wi-Fi)
+    const connectedAudioBt = bt.find(d => d.isAudio);
+    if (hwConnPill && hwConnIcon && hwConnLabel) {
+        if (connectedAudioBt || audio.isHeadset) {
+            hwConnPill.className = 'header-telemetry-pill earbuds-active';
+            hwConnIcon.innerHTML = SVG_ICONS.earbuds;
+            const label = connectedAudioBt ? connectedAudioBt.name : (audio.name || 'Earbuds');
+            hwConnLabel.textContent = connectedAudioBt && connectedAudioBt.battery >= 0
+                ? `${label} ${connectedAudioBt.battery}%`
+                : label.replace(/\s*\(Realtek.*\)$/i, '');
+        } else if (w.connected) {
+            hwConnPill.className = 'header-telemetry-pill';
+            hwConnIcon.innerHTML = SVG_ICONS.wifi;
+            hwConnLabel.textContent = w.ssid || 'Wi-Fi';
+        } else if (bt.length > 0) {
+            hwConnPill.className = 'header-telemetry-pill earbuds-active';
+            hwConnIcon.innerHTML = SVG_ICONS.bluetooth;
+            hwConnLabel.textContent = bt[0].name;
+        } else {
+            hwConnPill.className = 'header-telemetry-pill';
+            hwConnIcon.textContent = '○';
+            hwConnLabel.textContent = 'Offline';
+        }
+    }
+
+    // Stats Tab Power & Wi-Fi Readout
+    if (powerWattageBadge) {
+        if (p.online) {
+            powerWattageBadge.textContent = p.chargeWatts > 0 ? `Charging ${p.chargeWatts}W` : 'AC Power';
+            powerWattageBadge.className = 'badge-tag tag-sage';
+        } else {
+            powerWattageBadge.textContent = `Battery ${p.percent ?? '--'}%`;
+            powerWattageBadge.className = 'badge-tag tag-sky';
+        }
+    }
+    if (powerRateText) {
+        if (p.online) {
+            powerRateText.textContent = p.chargeWatts > 0 ? `Charge: ${p.chargeWatts} W` : 'AC Connected';
+        } else {
+            powerRateText.textContent = p.dischargeWatts > 0 ? `Draw: ${p.dischargeWatts} W` : 'Battery Mode';
+        }
+    }
+    if (wifiStatText) {
+        wifiStatText.textContent = w.connected ? `Wi-Fi: ${w.signal || 0}%` : 'Wi-Fi: Off';
+    }
+});
+
+// ==========================================
+// 5. MEDIA, YOUTUBE THUMBNAIL, ANCHORED TIMELINE & LIVE LYRICS
 // ==========================================
 function formatTime(seconds) {
     if (!seconds || isNaN(seconds) || seconds <= 0) return '0:00';
@@ -271,12 +496,42 @@ function formatTime(seconds) {
     return `${m}:${s < 10 ? '0' : ''}${s}`;
 }
 
+function getCurrentPlayPosition() {
+    if (isScrubbing) return anchorPlayPosition;
+    if (!isPlaying) return anchorPlayPosition;
+    const elapsed = (performance.now() - anchorTimestamp) / 1000;
+    const pos = anchorPlayPosition + Math.max(0, elapsed);
+    return localDuration > 0 ? Math.min(localDuration, pos) : pos;
+}
+
+function updateArtworkDisplay(src) {
+    const clean = src || '';
+    if (clean === activeArtworkSrc) return;
+    activeArtworkSrc = clean;
+
+    if (clean) {
+        mediaThumbImg.onload = () => {
+            mediaThumbImg.style.display = 'block';
+            vinylDisc.style.display = 'none';
+        };
+        mediaThumbImg.onerror = () => {
+            mediaThumbImg.style.display = 'none';
+            vinylDisc.style.display = 'flex';
+        };
+        mediaThumbImg.src = clean;
+    } else {
+        mediaThumbImg.style.display = 'none';
+        vinylDisc.style.display = 'flex';
+    }
+}
+
 function updateProgressDisplay() {
-    timeCurrent.textContent = formatTime(localPlayPosition);
+    const currentPos = getCurrentPlayPosition();
+    timeCurrent.textContent = formatTime(currentPos);
 
     if (localDuration > 0) {
         timeTotal.textContent = formatTime(localDuration);
-        const percent = Math.min(100, Math.max(0, (localPlayPosition / localDuration) * 100));
+        const percent = Math.min(100, Math.max(0, (currentPos / localDuration) * 100));
         timelineProgress.classList.remove('streaming-pulse');
         timelineProgress.style.width = `${percent}%`;
     } else if (isPlaying) {
@@ -287,51 +542,42 @@ function updateProgressDisplay() {
         timelineProgress.classList.remove('streaming-pulse');
         timelineProgress.style.width = '0%';
     }
+
+    syncActiveLyricLine(currentPos);
 }
 
-// 250ms high-precision smooth ticker: advances progressive bar locally with high fluidity
-let lastTickerTick = performance.now();
+// Smooth 200ms anchored progress + lyrics ticker
 setInterval(() => {
-    const now = performance.now();
-    const dt = (now - lastTickerTick) / 1000;
-    lastTickerTick = now;
-
     if (isPlaying && !isScrubbing) {
-        if (localDuration > 0) {
-            localPlayPosition = Math.min(localDuration, localPlayPosition + dt);
-        } else {
-            // Live stream / YouTube / browser audio with unknown duration
-            localPlayPosition += dt;
-        }
         updateProgressDisplay();
     }
-}, 250);
+}, 200);
 
-// Helper to calculate seek ratio from mouse event
 function getTimelineRatio(e) {
     const rect = timelineClickableArea.getBoundingClientRect();
     const clickX = e.clientX - rect.left;
-    return Math.max(0, Math.min(1, clickX / rect.width));
+    return Math.max(0, Math.min(1, clickX / (rect.width || 1)));
 }
 
-// Hover preview tooltip & live time preview
 timelineClickableArea.addEventListener('mousemove', (e) => {
+    timelineClickableArea.classList.add('tooltip-active');
     if (timelineTooltip) {
         const ratio = getTimelineRatio(e);
         const rect = timelineClickableArea.getBoundingClientRect();
         const tooltipX = Math.max(16, Math.min(rect.width - 16, e.clientX - rect.left));
         timelineTooltip.style.left = `${tooltipX}px`;
-
-        if (localDuration > 0) {
-            const previewSeconds = Math.round(ratio * localDuration);
-            timelineTooltip.textContent = formatTime(previewSeconds);
-        } else {
-            timelineTooltip.textContent = formatTime(localPlayPosition);
-        }
+        timelineTooltip.textContent = localDuration > 0
+            ? formatTime(Math.round(ratio * localDuration))
+            : formatTime(getCurrentPlayPosition());
     }
 });
 
-// Interactive Click & Drag Scrubbing
+timelineClickableArea.addEventListener('mouseleave', () => {
+    if (!isScrubbing) {
+        timelineClickableArea.classList.remove('tooltip-active');
+    }
+});
+
 timelineClickableArea.addEventListener('mousedown', (e) => {
     e.preventDefault();
     isScrubbing = true;
@@ -340,7 +586,8 @@ timelineClickableArea.addEventListener('mousedown', (e) => {
 
     const ratio = getTimelineRatio(e);
     if (localDuration > 0) {
-        localPlayPosition = ratio * localDuration;
+        anchorPlayPosition = ratio * localDuration;
+        anchorTimestamp = performance.now();
     }
     updateProgressDisplay();
 });
@@ -349,7 +596,8 @@ window.addEventListener('mousemove', (e) => {
     if (!isScrubbing) return;
     const ratio = getTimelineRatio(e);
     if (localDuration > 0) {
-        localPlayPosition = ratio * localDuration;
+        anchorPlayPosition = ratio * localDuration;
+        anchorTimestamp = performance.now();
     }
     updateProgressDisplay();
 
@@ -357,32 +605,31 @@ window.addEventListener('mousemove', (e) => {
         const rect = timelineClickableArea.getBoundingClientRect();
         const tooltipX = Math.max(16, Math.min(rect.width - 16, e.clientX - rect.left));
         timelineTooltip.style.left = `${tooltipX}px`;
-        const previewSeconds = (localDuration > 0) ? Math.round(ratio * localDuration) : Math.round(localPlayPosition);
+        const previewSeconds = localDuration > 0 ? Math.round(ratio * localDuration) : Math.round(anchorPlayPosition);
         timelineTooltip.textContent = formatTime(previewSeconds);
     }
 });
 
-window.addEventListener('mouseup', (e) => {
+function performSeek(targetSeconds) {
+    anchorPlayPosition = Math.max(0, targetSeconds);
+    anchorTimestamp = performance.now();
+    seekCooldown = Date.now() + 2000;
+    updateProgressDisplay();
+    ipcRenderer.send('media-action', { action: 'seek', param: Math.round(targetSeconds) });
+}
+
+window.addEventListener('mouseup', () => {
     if (!isScrubbing) return;
     isScrubbing = false;
     timelineClickableArea.classList.remove('scrubbing');
     timelineProgress.classList.remove('no-transition');
-
-    const targetSeconds = Math.round(localPlayPosition);
-    seekCooldown = Date.now() + 2000; // 2-second grace period against stale incoming polling snapshots
-    ipcRenderer.send('media-action', { action: 'seek', param: targetSeconds });
-    updateProgressDisplay();
+    performSeek(anchorPlayPosition);
 });
 
-// Click fallback
 timelineClickableArea.addEventListener('click', (e) => {
     const ratio = getTimelineRatio(e);
     if (localDuration > 0) {
-        const targetSeconds = Math.round(ratio * localDuration);
-        localPlayPosition = targetSeconds;
-        seekCooldown = Date.now() + 2000;
-        updateProgressDisplay();
-        ipcRenderer.send('media-action', { action: 'seek', param: targetSeconds });
+        performSeek(Math.round(ratio * localDuration));
     }
 });
 
@@ -393,13 +640,13 @@ ipcRenderer.on('media-update', (event, data) => {
 });
 
 function renderMedia(data) {
+    const wasPlaying = isPlaying;
     isPlaying = (data.status === 'Playing');
     const hasMedia = Boolean(data.success && data.title);
 
     miniEyes.setMusicPlaying(isPlaying);
     largeEyes.setMusicPlaying(isPlaying);
 
-    // Mini audio equalizer bars in collapsed mode
     if (miniAudioDot) {
         miniAudioDot.style.display = isPlaying ? 'flex' : 'none';
     }
@@ -424,46 +671,61 @@ function renderMedia(data) {
         trackTitle.textContent = data.title || 'Playing Media';
         trackArtist.textContent = (data.artist || 'Unknown Artist') + (data.albumTitle ? ` • ${data.albumTitle}` : '');
 
-        let sourceName = 'Media Player';
+        let sourceName = 'Media';
         const src = (data.source || '').toLowerCase();
+        const titleLow = (data.title || '').toLowerCase();
+        const fgLow = (data.fgTitle || '').toLowerCase();
         if (src.includes('spotify')) sourceName = 'Spotify';
-        else if (src.includes('brave') || src.includes('chrome') || src.includes('msedge') || src.includes('firefox')) sourceName = 'YouTube / Browser';
-        else if (src.includes('applemusic') || src.includes('itunes')) sourceName = 'Apple Music';
+        else if (titleLow.includes('youtube') || fgLow.includes('youtube') || src.includes('chrome') || src.includes('brave') || src.includes('msedge') || src.includes('firefox')) {
+            sourceName = 'YouTube';
+        } else if (src.includes('applemusic') || src.includes('itunes')) sourceName = 'Apple Music';
         else if (src.includes('vlc')) sourceName = 'VLC';
+        else if (src.includes('pulse') || src.includes('phone')) sourceName = 'Phone Link';
         mediaSourceBadge.textContent = sourceName;
 
-        const currentTitle = (data.title || '').trim();
-        if (currentTitle && currentTitle !== lastMediaTitle) {
-            // New track detected: cleanly reset timeline
-            lastMediaTitle = currentTitle;
-            localPlayPosition = (typeof data.position === 'number' && data.position >= 0) ? data.position : 0;
+        // Artwork Priority: native GSMTC thumbnail > iTunes fallback artwork
+        nativeThumbSrc = data.thumbnail || '';
+        updateArtworkDisplay(nativeThumbSrc || fallbackThumbSrc);
+
+        const trackKey = data.trackKey || `${data.title}|${data.artist}`;
+        if (trackKey !== lastMediaKey) {
+            lastMediaKey = trackKey;
+            fallbackThumbSrc = '';
+            anchorPlayPosition = (typeof data.position === 'number' && data.position >= 0) ? data.position : 0;
+            anchorTimestamp = performance.now();
             localDuration = (typeof data.duration === 'number' && data.duration > 0) ? data.duration : 0;
             seekCooldown = 0;
+            updateArtworkDisplay(nativeThumbSrc || '');
         } else {
-            // Same track: update duration if available
             if (typeof data.duration === 'number' && data.duration > 0) {
                 localDuration = data.duration;
             }
-            // Update position only if outside seekCooldown and not actively scrubbing
             const now = Date.now();
-            if (!isScrubbing && now > seekCooldown) {
-                if (typeof data.position === 'number' && data.position >= 0) {
-                    const diff = Math.abs(localPlayPosition - data.position);
-                    // Sync only if difference is significant (> 1.5s) to avoid jitter with local smooth ticker
-                    if (diff > 1.5 || localDuration <= 0) {
-                        localPlayPosition = data.position;
-                    }
+            if (!isScrubbing && now > seekCooldown && typeof data.position === 'number' && data.position >= 0) {
+                const predicted = getCurrentPlayPosition();
+                // Resync if delta > 1.4s or if play/pause state just flipped
+                if (Math.abs(predicted - data.position) > 1.4 || wasPlaying !== isPlaying) {
+                    anchorPlayPosition = data.position;
+                    anchorTimestamp = performance.now();
                 }
+            } else if (wasPlaying && !isPlaying) {
+                // Freeze exact position when paused
+                anchorPlayPosition = getCurrentPlayPosition();
+                anchorTimestamp = performance.now();
             }
         }
         updateProgressDisplay();
     } else {
-        lastMediaTitle = '';
-        localPlayPosition = 0;
+        lastMediaKey = '';
+        nativeThumbSrc = '';
+        fallbackThumbSrc = '';
+        updateArtworkDisplay('');
+        anchorPlayPosition = 0;
+        anchorTimestamp = performance.now();
         localDuration = 0;
         trackTitle.textContent = 'Ready for Media';
-        trackArtist.textContent = 'Play on YouTube, Spotify, or your favorite music player';
-        mediaSourceBadge.textContent = 'Ready';
+        trackArtist.textContent = 'Play music on YouTube, Spotify, or any player';
+        mediaSourceBadge.textContent = 'Idle';
         timelineProgress.classList.remove('streaming-pulse');
         timelineProgress.style.width = '0%';
         timeCurrent.textContent = '0:00';
@@ -471,24 +733,134 @@ function renderMedia(data) {
     }
 }
 
-// Media Buttons
+// ==========================================
+// 5B. LIVE SYNCED LYRICS RENDERER
+// ==========================================
+ipcRenderer.on('lyrics-update', (event, data) => {
+    if (!data) return;
+    currentLyricsData = data;
+    activeLyricIndex = -1;
+
+    if (data.fallbackArtwork && !nativeThumbSrc) {
+        fallbackThumbSrc = data.fallbackArtwork;
+        updateArtworkDisplay(fallbackThumbSrc);
+    }
+
+    renderLyricsCard(data);
+});
+
+function renderLyricsCard(data) {
+    if (!lyricsScrollArea || !lyricsStatusBadge) return;
+
+    if (data.status === 'loading') {
+        lyricsStatusBadge.textContent = 'Searching...';
+        lyricsStatusBadge.className = 'lyrics-badge tag-sand';
+        lyricsScrollArea.innerHTML = `<div class="lyric-placeholder">Finding synchronized lyrics...</div>`;
+        return;
+    }
+
+    if (data.status === 'idle') {
+        lyricsStatusBadge.textContent = 'Ready';
+        lyricsStatusBadge.className = 'lyrics-badge tag-lavender';
+        lyricsScrollArea.innerHTML = `<div class="lyric-placeholder">Play a track on YouTube or Spotify to follow synced lyrics</div>`;
+        return;
+    }
+
+    if (data.synced && Array.isArray(data.lines) && data.lines.length > 0) {
+        lyricsStatusBadge.textContent = 'Synced LRC';
+        lyricsStatusBadge.className = 'lyrics-badge tag-sage';
+        lyricsScrollArea.innerHTML = data.lines.map((line, idx) =>
+            `<div class="lyric-line synced-clickable" data-idx="${idx}" data-time="${line.time}">${escapeHtml(line.text)}</div>`
+        ).join('');
+
+        lyricsScrollArea.querySelectorAll('.lyric-line').forEach(el => {
+            el.addEventListener('click', () => {
+                const t = parseFloat(el.dataset.time);
+                if (!isNaN(t)) performSeek(t);
+            });
+        });
+
+        syncActiveLyricLine(getCurrentPlayPosition(), true);
+        return;
+    }
+
+    if (Array.isArray(data.plainLines) && data.plainLines.length > 0) {
+        lyricsStatusBadge.textContent = 'Plain Text';
+        lyricsStatusBadge.className = 'lyrics-badge tag-sky';
+        lyricsScrollArea.innerHTML = data.plainLines.map(line =>
+            `<div class="lyric-line">${escapeHtml(line)}</div>`
+        ).join('');
+        lyricsScrollArea.scrollTop = 0;
+        return;
+    }
+
+    if (data.instrumental) {
+        lyricsStatusBadge.textContent = 'Instrumental';
+        lyricsStatusBadge.className = 'lyrics-badge tag-lavender';
+        lyricsScrollArea.innerHTML = `<div class="lyric-placeholder">Instrumental track</div>`;
+    } else {
+        lyricsStatusBadge.textContent = 'Unavailable';
+        lyricsStatusBadge.className = 'lyrics-badge tag-sand';
+        lyricsScrollArea.innerHTML = `<div class="lyric-placeholder">No lyrics available for this title</div>`;
+    }
+}
+
+function escapeHtml(str) {
+    return (str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+}
+
+function scrollToActiveLyric(instant = false) {
+    if (!lyricsScrollArea || activeLyricIndex < 0) return;
+    const el = lyricsScrollArea.querySelector(`.lyric-line[data-idx="${activeLyricIndex}"]`);
+    if (!el) return;
+    const targetTop = Math.max(0, el.offsetTop - (lyricsScrollArea.clientHeight / 2) + (el.clientHeight / 2));
+    lyricsScrollArea.scrollTo({
+        top: targetTop,
+        behavior: instant ? 'auto' : 'smooth'
+    });
+}
+
+function syncActiveLyricLine(currentPos, forceScroll = false) {
+    if (!currentLyricsData || !currentLyricsData.synced || !Array.isArray(currentLyricsData.lines) || currentLyricsData.lines.length === 0) {
+        return;
+    }
+    const lines = currentLyricsData.lines;
+    let newIdx = -1;
+    // Slight +0.25s lead feels natural while singing
+    const lookupTime = currentPos + 0.25;
+    for (let i = 0; i < lines.length; i++) {
+        if (lines[i].time <= lookupTime) {
+            newIdx = i;
+        } else {
+            break;
+        }
+    }
+
+    if (newIdx !== activeLyricIndex || forceScroll) {
+        activeLyricIndex = newIdx;
+        const nodes = lyricsScrollArea.querySelectorAll('.lyric-line');
+        nodes.forEach((node, idx) => {
+            node.classList.toggle('active', idx === activeLyricIndex);
+            node.classList.toggle('past', activeLyricIndex >= 0 && idx < activeLyricIndex);
+        });
+        if (isExpanded && activeLyricIndex >= 0) {
+            scrollToActiveLyric(forceScroll);
+        }
+    }
+}
+
+// Playback Buttons
 btnPlayPause.addEventListener('click', (e) => {
     e.stopPropagation();
-    isPlaying = !isPlaying;
     if (isPlaying) {
-        vinylDisc.classList.add('spinning');
-        playIcon.style.display = 'none';
-        pauseIcon.style.display = 'block';
-        mediaStatusBadge.textContent = 'Playing';
-        mediaStatusBadge.classList.add('playing');
-        startAudioWave();
+        anchorPlayPosition = getCurrentPlayPosition();
+        isPlaying = false;
     } else {
-        vinylDisc.classList.remove('spinning');
-        playIcon.style.display = 'block';
-        pauseIcon.style.display = 'none';
-        mediaStatusBadge.textContent = 'Paused';
-        mediaStatusBadge.classList.remove('playing');
-        stopAudioWave();
+        anchorTimestamp = performance.now();
+        isPlaying = true;
     }
     largeEyes.triggerBlink();
     ipcRenderer.send('media-action', { action: 'playpause' });
@@ -496,15 +868,15 @@ btnPlayPause.addEventListener('click', (e) => {
 
 btnNext.addEventListener('click', (e) => {
     e.stopPropagation();
-    largeEyes.lookAt(0.9, 0);
-    setTimeout(() => largeEyes.lookAt(0, 0), 400);
+    largeEyes.lookAt(0.85, 0);
+    setTimeout(() => largeEyes.lookAt(0, 0), 350);
     ipcRenderer.send('media-action', { action: 'next' });
 });
 
 btnPrev.addEventListener('click', (e) => {
     e.stopPropagation();
-    largeEyes.lookAt(-0.9, 0);
-    setTimeout(() => largeEyes.lookAt(0, 0), 400);
+    largeEyes.lookAt(-0.85, 0);
+    setTimeout(() => largeEyes.lookAt(0, 0), 350);
     ipcRenderer.send('media-action', { action: 'prev' });
 });
 
@@ -512,35 +884,61 @@ btnMute.addEventListener('click', () => ipcRenderer.send('media-action', { actio
 btnVolUp.addEventListener('click', () => ipcRenderer.send('media-action', { action: 'volup' }));
 btnVolDown.addEventListener('click', () => ipcRenderer.send('media-action', { action: 'voldown' }));
 
-// Audio Wave (Runs ONLY when playing and expanded)
+// Audio Spectrum Visualizer (Soft Pastel Wave / Bars / Pulse)
 const waveCtx = mediaWaveCanvas.getContext('2d');
-const waveBars = 8;
-const barHeights = new Array(waveBars).fill(2);
+const waveBars = 9;
+const barHeights = new Array(waveBars).fill(3);
+let activeVisualizerMode = 'wave';
 
 function startAudioWave() {
     if (waveAnimFrameId) return;
+    let phase = 0;
     const animateWave = () => {
         if (!isPlaying || !isExpanded) {
             waveAnimFrameId = null;
             return;
         }
-
+        phase += 0.08;
         waveCtx.clearRect(0, 0, mediaWaveCanvas.width, mediaWaveCanvas.height);
-        const barWidth = 6;
-        const barGap = 4;
-        const startX = (mediaWaveCanvas.width - (waveBars * (barWidth + barGap))) / 2;
 
-        for (let i = 0; i < waveBars; i++) {
-            const target = 2 + Math.random() * 18;
-            barHeights[i] += (target - barHeights[i]) * 0.25;
-            const h = Math.max(2, barHeights[i]);
-            const x = startX + i * (barWidth + barGap);
-            const y = mediaWaveCanvas.height - h;
-
-            waveCtx.fillStyle = '#00f0ff';
+        if (activeVisualizerMode === 'wave') {
+            waveCtx.strokeStyle = 'rgba(147, 197, 253, 0.85)';
+            waveCtx.lineWidth = 2;
+            waveCtx.lineCap = 'round';
             waveCtx.beginPath();
-            waveCtx.roundRect(x, y, barWidth, h, 2);
+            for (let x = 2; x < mediaWaveCanvas.width - 2; x += 2) {
+                const env = Math.sin((x / mediaWaveCanvas.width) * Math.PI);
+                const y = mediaWaveCanvas.height / 2 + Math.sin(phase * 1.4 + x * 0.16) * 6.5 * env;
+                if (x === 2) waveCtx.moveTo(x, y);
+                else waveCtx.lineTo(x, y);
+            }
+            waveCtx.stroke();
+        } else if (activeVisualizerMode === 'pulse') {
+            const p = (Math.sin(phase * 1.6) + 1) / 2;
+            const w = 18 + p * 66;
+            const grad = waveCtx.createLinearGradient(0, 0, mediaWaveCanvas.width, 0);
+            grad.addColorStop(0, 'rgba(147, 197, 253, 0.15)');
+            grad.addColorStop(0.5, 'rgba(196, 181, 253, 0.8)');
+            grad.addColorStop(1, 'rgba(134, 239, 172, 0.15)');
+            waveCtx.fillStyle = grad;
+            waveCtx.beginPath();
+            waveCtx.roundRect((mediaWaveCanvas.width - w) / 2, mediaWaveCanvas.height / 2 - 2.5, w, 5, 3);
             waveCtx.fill();
+        } else {
+            const barWidth = 5;
+            const barGap = 4;
+            const startX = (mediaWaveCanvas.width - (waveBars * (barWidth + barGap) - barGap)) / 2;
+            for (let i = 0; i < waveBars; i++) {
+                const target = 3 + Math.abs(Math.sin(phase + i * 0.7)) * 13;
+                barHeights[i] += (target - barHeights[i]) * 0.22;
+                const h = Math.max(2, barHeights[i]);
+                const x = startX + i * (barWidth + barGap);
+                const y = (mediaWaveCanvas.height - h) / 2;
+                waveCtx.fillStyle = i % 2 === 0 ? 'rgba(147, 197, 253, 0.85)' : 'rgba(196, 181, 253, 0.8)';
+                waveCtx.beginPath();
+                waveCtx.roundRect(x, y, barWidth, h, 2);
+                waveCtx.fill();
+            }
         }
         waveAnimFrameId = requestAnimationFrame(animateWave);
     };
@@ -556,12 +954,11 @@ function stopAudioWave() {
 }
 
 // ==========================================
-// 5. HARDWARE MONITORING
+// 6. HARDWARE MONITORING (RAM, CPU, STORAGE, PROCESSES)
 // ==========================================
 ipcRenderer.on('system-stats', (event, stats) => {
     if (!stats) return;
 
-    // RAM
     if (stats.mem) {
         ramPercent.textContent = stats.mem.percent;
         ramBarFill.style.width = `${stats.mem.percent}%`;
@@ -570,35 +967,33 @@ ipcRenderer.on('system-stats', (event, stats) => {
 
         if (stats.mem.percent > 85) {
             ramStatusBadge.textContent = 'High Load';
-            ramStatusBadge.className = 'badge-tag tag-red';
-            ramBarFill.className = 'stat-bar-fill fill-red';
+            ramStatusBadge.className = 'badge-tag tag-rose';
+            ramBarFill.className = 'stat-bar-fill fill-rose';
             largeEyes.setHighLoad(true);
             miniEyes.setHighLoad(true);
         } else if (stats.mem.percent > 70) {
             ramStatusBadge.textContent = 'Moderate';
-            ramStatusBadge.className = 'badge-tag tag-amber';
-            ramBarFill.className = 'stat-bar-fill fill-amber';
+            ramStatusBadge.className = 'badge-tag tag-sand';
+            ramBarFill.className = 'stat-bar-fill fill-sand';
             largeEyes.setHighLoad(false);
             miniEyes.setHighLoad(false);
         } else {
             ramStatusBadge.textContent = 'Optimal';
-            ramStatusBadge.className = 'badge-tag tag-cyan';
-            ramBarFill.className = 'stat-bar-fill fill-cyan';
+            ramStatusBadge.className = 'badge-tag tag-sky';
+            ramBarFill.className = 'stat-bar-fill fill-sky';
             largeEyes.setHighLoad(false);
             miniEyes.setHighLoad(false);
         }
     }
 
-    // CPU
     if (stats.cpu) {
         cpuPercent.textContent = stats.cpu.percent;
         cpuBarFill.style.width = `${stats.cpu.percent}%`;
     }
 
-    // Disks (if present)
     if (stats.disks && stats.disks.length > 0) {
         disksContainer.innerHTML = stats.disks.map(d => {
-            const colorClass = d.percent > 85 ? 'fill-red' : (d.percent > 70 ? 'fill-amber' : 'fill-cyan');
+            const colorClass = d.percent > 85 ? 'fill-rose' : (d.percent > 70 ? 'fill-sand' : 'fill-sky');
             return `
                 <div class="disk-row">
                     <div class="disk-info-header">
@@ -613,7 +1008,6 @@ ipcRenderer.on('system-stats', (event, stats) => {
         }).join('');
     }
 
-    // Background apps (if present)
     if (stats.processes && stats.processes.list) {
         tabAppsCount.textContent = stats.processes.total || 0;
         if (stats.processes.list.length > 0) {
@@ -621,7 +1015,7 @@ ipcRenderer.on('system-stats', (event, stats) => {
                 <div class="proc-item">
                     <div class="proc-left">
                         <div class="proc-dot"></div>
-                        <span class="proc-name">${p.name}</span>
+                        <span class="proc-name">${escapeHtml(p.name)}</span>
                         <span class="proc-pid">#${p.pid}</span>
                     </div>
                     <div class="proc-right">
@@ -646,25 +1040,13 @@ ipcRenderer.on('system-stats', (event, stats) => {
 
 btnOpenTaskmgr.addEventListener('click', () => ipcRenderer.send('system-action', { action: 'taskmgr' }));
 
-// Mood & Color Pickers
-moodBtns.forEach(btn => {
+// Simulation Preview Buttons in Robo Lab
+simPillBtns.forEach(btn => {
     btn.addEventListener('click', () => {
-        moodBtns.forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        const mood = btn.dataset.mood;
-        largeEyes.setMood(mood);
-        miniEyes.setMood(mood);
-        roboMoodTag.textContent = `Mood: ${mood.toUpperCase()}`;
-    });
-});
-
-colorSwatches.forEach(swatch => {
-    swatch.addEventListener('click', () => {
-        colorSwatches.forEach(s => s.classList.remove('active'));
-        swatch.classList.add('active');
-        const color = swatch.dataset.color;
-        largeEyes.setColor(color);
-        miniEyes.setColor(color);
+        const simType = btn.dataset.sim;
+        if (simType) {
+            ipcRenderer.send('simulate-hardware-event', simType);
+        }
     });
 });
 
@@ -691,23 +1073,28 @@ function showToast(text, duration = 1800) {
     }, duration);
 }
 
-// Auto-Hide During Video Playback (YouTube / Web video)
+// Auto-Hide & Hardware Settings
 if (chkAutoHideVideo) {
     chkAutoHideVideo.addEventListener('change', (e) => {
         ipcRenderer.send('set-autohide-video', e.target.checked);
-        showToast(e.target.checked ? '✓ Video Auto-Hide Active (YouTube / Web)' : 'Video Auto-Hide Disabled');
+        showToast(e.target.checked ? 'Video auto-hide active' : 'Video auto-hide disabled');
     });
 }
 
-// Auto-Hide While Browsing (Never hides on Home Screen)
 if (chkAutoHideIdle) {
     chkAutoHideIdle.addEventListener('change', (e) => {
         ipcRenderer.send('set-autohide-browsing', e.target.checked);
-        showToast(e.target.checked ? '✓ Auto-Hide in Browsers Active' : 'Browser Auto-Hide Disabled');
+        showToast(e.target.checked ? 'Browser auto-hide active' : 'Browser auto-hide disabled');
     });
 }
 
-// Visibility State Changes from Main (Hotkeys Alt+H / Edge Peek)
+if (chkHwAlerts) {
+    chkHwAlerts.addEventListener('change', (e) => {
+        ipcRenderer.send('set-hardware-alerts', e.target.checked);
+        savePersistentSetting('hardwareAlerts', e.target.checked);
+    });
+}
+
 ipcRenderer.on('island-visibility-changed', (event, visible) => {
     if (visible) {
         islandContainer.classList.remove('hiding');
@@ -718,21 +1105,18 @@ ipcRenderer.on('island-visibility-changed', (event, visible) => {
     }
 });
 
-// Memory Trim Action
 if (btnTrimMem) {
     btnTrimMem.addEventListener('click', () => {
         btnTrimMem.textContent = '...';
         ipcRenderer.send('system-action', { action: 'trim-mem' });
         setTimeout(() => {
-            btnTrimMem.textContent = '✓ Done';
-            setTimeout(() => { btnTrimMem.textContent = 'Trim'; }, 1500);
-        }, 800);
+            btnTrimMem.textContent = 'Done';
+            setTimeout(() => { btnTrimMem.textContent = 'Trim'; }, 1400);
+        }, 700);
     });
 }
 
-// Clipboard Preview & Management
-const { clipboard } = require('electron');
-
+// Clipboard Preview
 function updateClipboardPreview() {
     try {
         const text = clipboard.readText();
@@ -744,7 +1128,7 @@ function updateClipboardPreview() {
             clipCharCount.textContent = '0 chars';
         }
     } catch (e) {
-        clipPreviewText.textContent = 'Clipboard inaccessible';
+        clipPreviewText.textContent = 'Clipboard unavailable';
     }
 }
 
@@ -755,17 +1139,15 @@ if (btnClipRefresh) {
         setTimeout(() => { btnClipRefresh.textContent = '↻'; }, 700);
     });
 }
-
 if (btnClipCopy) {
     btnClipCopy.addEventListener('click', () => {
         const current = clipboard.readText();
         if (current) {
-            btnClipCopy.textContent = '✓ Copied';
+            btnClipCopy.textContent = 'Copied';
             setTimeout(() => { btnClipCopy.textContent = 'Copy'; }, 1000);
         }
     });
 }
-
 if (btnClipClear) {
     btnClipClear.addEventListener('click', () => {
         clipboard.clear();
@@ -773,33 +1155,7 @@ if (btnClipClear) {
     });
 }
 
-// Battery Telemetry via Native Web Battery API (0% CPU, event-driven)
-if (navigator.getBattery) {
-    navigator.getBattery().then(battery => {
-        function renderBattery() {
-            const level = Math.round(battery.level * 100);
-            const isCharging = battery.charging;
-            if (batteryPct) batteryPct.textContent = `${level}%`;
-            if (batteryIcon) batteryIcon.textContent = isCharging ? '⚡' : (level > 20 ? '🔋' : '🪫');
-            if (batteryIndicator) {
-                batteryIndicator.className = 'header-battery-pill' + 
-                    (isCharging ? ' charging' : (level <= 20 ? ' low' : ''));
-            }
-
-            // Low battery cute reaction
-            if (level <= 15 && !isCharging) {
-                miniEyes.setMood('sleepy');
-                largeEyes.setMood('sleepy');
-                if (roboMoodTag) roboMoodTag.textContent = 'Battery Low (Sleepy)';
-            }
-        }
-        renderBattery();
-        battery.addEventListener('levelchange', renderBattery);
-        battery.addEventListener('chargingchange', renderBattery);
-    }).catch(() => {});
-}
-
-// Mood Synchronization from Native Context Menu
+// Mood sync from context menu
 ipcRenderer.on('set-mood', (event, mood) => {
     if (!mood) return;
     largeEyes.setMood(mood);
@@ -808,12 +1164,10 @@ ipcRenderer.on('set-mood', (event, mood) => {
     moodBtns.forEach(b => b.classList.toggle('active', b.dataset.mood === mood));
 });
 
-// Initialize global desktop cursor tracking
 ipcRenderer.send('toggle-cursor-tracking', true);
 
-
 // ==========================================
-// 6. PROCEDURAL FUTURISTIC AUDIO CHIMES (WEB AUDIO API)
+// 7. SOFT AUDIO CHIMES (WEB AUDIO API)
 // ==========================================
 let audioCtx = null;
 let soundEffectsEnabled = true;
@@ -837,39 +1191,36 @@ function playFuturisticChime(type = 'wink') {
         const now = ctx.currentTime;
 
         if (type === 'wink') {
-            // Cute sci-fi chirp (580Hz -> 880Hz)
             const osc = ctx.createOscillator();
             const gain = ctx.createGain();
             osc.type = 'sine';
-            osc.frequency.setValueAtTime(580, now);
-            osc.frequency.exponentialRampToValueAtTime(880, now + 0.12);
-            gain.gain.setValueAtTime(0.08, now);
+            osc.frequency.setValueAtTime(520, now);
+            osc.frequency.exponentialRampToValueAtTime(740, now + 0.12);
+            gain.gain.setValueAtTime(0.05, now);
             gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
             osc.connect(gain);
             gain.connect(ctx.destination);
             osc.start(now);
             osc.stop(now + 0.14);
         } else if (type === 'timer') {
-            // Celebratory victory chord (520Hz, 660Hz, 880Hz)
-            [520, 660, 880].forEach((freq, idx) => {
+            [440, 554, 659].forEach((freq, idx) => {
                 const osc = ctx.createOscillator();
                 const gain = ctx.createGain();
-                osc.type = 'triangle';
-                osc.frequency.setValueAtTime(freq, now + idx * 0.1);
-                gain.gain.setValueAtTime(0.1, now + idx * 0.1);
-                gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.1 + 0.4);
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(freq, now + idx * 0.11);
+                gain.gain.setValueAtTime(0.07, now + idx * 0.11);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.11 + 0.42);
                 osc.connect(gain);
                 gain.connect(ctx.destination);
-                osc.start(now + idx * 0.1);
-                osc.stop(now + idx * 0.1 + 0.45);
+                osc.start(now + idx * 0.11);
+                osc.stop(now + idx * 0.11 + 0.45);
             });
         } else if (type === 'save') {
-            // Subtle pleasant confirmation ping (720Hz)
             const osc = ctx.createOscillator();
             const gain = ctx.createGain();
             osc.type = 'sine';
-            osc.frequency.setValueAtTime(720, now);
-            gain.gain.setValueAtTime(0.05, now);
+            osc.frequency.setValueAtTime(640, now);
+            gain.gain.setValueAtTime(0.04, now);
             gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
             osc.connect(gain);
             gain.connect(ctx.destination);
@@ -880,20 +1231,12 @@ function playFuturisticChime(type = 'wink') {
 }
 
 // ==========================================
-// 7. PERSISTENT SETTINGS ENGINE ("SAVE SETTINGS OPTIONS")
+// 8. PERSISTENT SETTINGS ENGINE
 // ==========================================
-const chkRainbowMode = document.getElementById('chk-rainbow-mode');
-const chkHoverPeek = document.getElementById('chk-hover-peek');
-const chkSoundFx = document.getElementById('chk-sound-fx');
-const chkAlwaysTop = document.getElementById('chk-always-top');
-
 function savePersistentSetting(key, value) {
-    try {
-        localStorage.setItem(`robo_${key}`, JSON.stringify(value));
-    } catch(e) {}
     ipcRenderer.send('save-setting', { key, value });
     playFuturisticChime('save');
-    showToast(`✓ Preference Saved: ${key}`);
+    showToast(`Saved: ${key}`);
 }
 
 function loadSavedSettings() {
@@ -903,7 +1246,6 @@ function loadSavedSettings() {
 ipcRenderer.on('settings-loaded', (event, settings) => {
     if (!settings) return;
 
-    // 1. Mood
     if (settings.mood) {
         largeEyes.setMood(settings.mood);
         miniEyes.setMood(settings.mood);
@@ -911,21 +1253,18 @@ ipcRenderer.on('settings-loaded', (event, settings) => {
         moodBtns.forEach(b => b.classList.toggle('active', b.dataset.mood === settings.mood));
     }
 
-    // 2. Eye Color
     if (settings.eyeColor) {
         largeEyes.setColor(settings.eyeColor);
         miniEyes.setColor(settings.eyeColor);
         colorSwatches.forEach(s => s.classList.toggle('active', s.dataset.color === settings.eyeColor));
     }
 
-    // 3. Rainbow Mode
     if (chkRainbowMode) {
         chkRainbowMode.checked = Boolean(settings.rainbowMode);
         largeEyes.setRainbow(settings.rainbowMode);
         miniEyes.setRainbow(settings.rainbowMode);
     }
 
-    // 4. Follow Mouse
     if (chkFollowMouse) {
         const follow = settings.followMouse !== false;
         chkFollowMouse.checked = follow;
@@ -934,46 +1273,27 @@ ipcRenderer.on('settings-loaded', (event, settings) => {
         miniEyes.trackMouse = follow;
     }
 
-    // 5. Auto-Hide Video
-    if (chkAutoHideVideo) {
-        chkAutoHideVideo.checked = Boolean(settings.autohideVideo);
-    }
+    if (chkAutoHideVideo) chkAutoHideVideo.checked = Boolean(settings.autohideVideo);
+    if (chkAutoHideIdle) chkAutoHideIdle.checked = Boolean(settings.autohideBrowsing);
+    if (chkHoverPeek) chkHoverPeek.checked = settings.hoverPeek !== false;
+    if (chkHwAlerts) chkHwAlerts.checked = settings.hardwareAlerts !== false;
 
-    // 6. Auto-Hide Browsing
-    if (chkAutoHideIdle) {
-        chkAutoHideIdle.checked = Boolean(settings.autohideBrowsing);
-    }
-
-    // 7. Hover Peek
-    if (chkHoverPeek) {
-        chkHoverPeek.checked = settings.hoverPeek !== false;
-    }
-
-    // 8. Sound Effects
     if (chkSoundFx) {
         soundEffectsEnabled = settings.soundEffects !== false;
         chkSoundFx.checked = soundEffectsEnabled;
     }
 
-    // 9. Always On Top
-    if (chkAlwaysTop) {
-        chkAlwaysTop.checked = settings.alwaysOnTop !== false;
-    }
-
-    // 10. Volume
     if (typeof settings.volume === 'number' && volSlider) {
         volSlider.value = settings.volume;
         if (volPctText) volPctText.textContent = `${settings.volume}%`;
     }
 
-    // 11. Visualizer Mode
     if (settings.visualizerMode) {
         activeVisualizerMode = settings.visualizerMode;
         vizBtns.forEach(btn => btn.classList.toggle('active', btn.dataset.viz === activeVisualizerMode));
     }
 });
 
-// Settings Event Listeners
 if (chkRainbowMode) {
     chkRainbowMode.addEventListener('change', (e) => {
         const isRainbow = e.target.checked;
@@ -997,17 +1317,14 @@ if (chkSoundFx) {
     });
 }
 
-if (chkAlwaysTop) {
-    chkAlwaysTop.addEventListener('change', (e) => {
-        ipcRenderer.send('save-setting', { key: 'alwaysOnTop', value: e.target.checked });
-        savePersistentSetting('alwaysOnTop', e.target.checked);
-    });
-}
-
-// Hook into existing mood/color pickers for auto-save
 moodBtns.forEach(btn => {
     btn.addEventListener('click', () => {
+        moodBtns.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
         const mood = btn.dataset.mood;
+        largeEyes.setMood(mood);
+        miniEyes.setMood(mood);
+        roboMoodTag.textContent = `Mood: ${mood.toUpperCase()}`;
         savePersistentSetting('mood', mood);
         playFuturisticChime('wink');
     });
@@ -1015,30 +1332,23 @@ moodBtns.forEach(btn => {
 
 colorSwatches.forEach(swatch => {
     swatch.addEventListener('click', () => {
+        colorSwatches.forEach(s => s.classList.remove('active'));
+        swatch.classList.add('active');
         const color = swatch.dataset.color;
         if (chkRainbowMode) chkRainbowMode.checked = false;
         largeEyes.setRainbow(false);
         miniEyes.setRainbow(false);
+        largeEyes.setColor(color);
+        miniEyes.setColor(color);
         savePersistentSetting('eyeColor', color);
         savePersistentSetting('rainbowMode', false);
     });
 });
 
-// Update wink trigger to play chime
-const origAvatarClick = roboAvatarWrapper ? roboAvatarWrapper.onclick : null;
-if (roboAvatarWrapper) {
-    roboAvatarWrapper.addEventListener('click', () => {
-        playFuturisticChime('wink');
-    });
-}
-
-// ==========================================
-// 8. AUDIO VISUALIZER MODES & MASTER VOLUME SLIDER
-// ==========================================
+// Visualizer & Volume Slider
 const vizBtns = document.querySelectorAll('.viz-btn');
 const volSlider = document.getElementById('vol-slider');
 const volPctText = document.getElementById('vol-pct-text');
-let activeVisualizerMode = 'wave';
 
 vizBtns.forEach(btn => {
     btn.addEventListener('click', () => {
@@ -1057,12 +1367,11 @@ if (volSlider) {
     volSlider.addEventListener('change', (e) => {
         const val = parseInt(e.target.value, 10);
         savePersistentSetting('volume', val);
-        showToast(`Volume: ${val}%`);
     });
 }
 
 // ==========================================
-// 9. PRODUCTIVITY FOCUS & POMODORO TIMER
+// 9. FOCUS TIMER
 // ==========================================
 const pomoTimeDisplay = document.getElementById('pomo-time-display');
 const pomoProgressBar = document.getElementById('pomo-progress-bar');
@@ -1081,7 +1390,6 @@ function renderPomoDisplay() {
     const s = pomoRemainingSeconds % 60;
     if (pomoTimeDisplay) pomoTimeDisplay.textContent = `${m}:${s < 10 ? '0' : ''}${s}`;
     if (pomoProgressBar) {
-        // Progressive bar fills from 0% up to 100% as time is focused
         const elapsed = pomoTotalSeconds - pomoRemainingSeconds;
         const pct = pomoTotalSeconds > 0 ? Math.min(100, Math.max(0, (elapsed / pomoTotalSeconds) * 100)) : 0;
         pomoProgressBar.style.width = `${pct}%`;
@@ -1098,11 +1406,11 @@ pomoPresetBtns.forEach(btn => {
         if (isPomoRunning) {
             clearInterval(pomoTimerId);
             isPomoRunning = false;
-            btnPomoToggle.textContent = '▶ Start';
+            btnPomoToggle.textContent = '▶ Start Focus';
         }
         if (pomoStatusTag) {
             pomoStatusTag.textContent = `${mins}m Set`;
-            pomoStatusTag.className = 'pomo-badge tag-cyan';
+            pomoStatusTag.className = 'pomo-badge tag-sky';
         }
         renderPomoDisplay();
     });
@@ -1116,7 +1424,7 @@ if (btnPomoToggle) {
             btnPomoToggle.className = 'pomo-btn secondary';
             if (pomoStatusTag) {
                 pomoStatusTag.textContent = 'Focusing';
-                pomoStatusTag.className = 'pomo-badge tag-green';
+                pomoStatusTag.className = 'pomo-badge tag-sage';
             }
             largeEyes.setMood('focus');
             miniEyes.setMood('focus');
@@ -1128,16 +1436,16 @@ if (btnPomoToggle) {
                 } else {
                     clearInterval(pomoTimerId);
                     isPomoRunning = false;
-                    btnPomoToggle.textContent = '▶ Start';
+                    btnPomoToggle.textContent = '▶ Start Focus';
                     btnPomoToggle.className = 'pomo-btn primary';
                     if (pomoStatusTag) {
-                        pomoStatusTag.textContent = 'Completed! 🎉';
-                        pomoStatusTag.className = 'pomo-badge tag-pink';
+                        pomoStatusTag.textContent = 'Complete';
+                        pomoStatusTag.className = 'pomo-badge tag-lavender';
                     }
                     largeEyes.setMood('excited');
                     miniEyes.setMood('excited');
                     playFuturisticChime('timer');
-                    showToast('🎉 Focus Session Completed! Great job!', 3500);
+                    showToast('Focus session completed', 3200);
                 }
             }, 1000);
         } else {
@@ -1147,7 +1455,7 @@ if (btnPomoToggle) {
             btnPomoToggle.className = 'pomo-btn primary';
             if (pomoStatusTag) {
                 pomoStatusTag.textContent = 'Paused';
-                pomoStatusTag.className = 'pomo-badge tag-amber';
+                pomoStatusTag.className = 'pomo-badge tag-sand';
             }
         }
     });
@@ -1159,16 +1467,17 @@ if (btnPomoReset) {
         isPomoRunning = false;
         pomoRemainingSeconds = pomoTotalSeconds;
         if (btnPomoToggle) {
-            btnPomoToggle.textContent = '▶ Start';
+            btnPomoToggle.textContent = '▶ Start Focus';
             btnPomoToggle.className = 'pomo-btn primary';
         }
         if (pomoStatusTag) {
             pomoStatusTag.textContent = 'Ready';
-            pomoStatusTag.className = 'pomo-badge tag-cyan';
+            pomoStatusTag.className = 'pomo-badge tag-sky';
         }
         renderPomoDisplay();
     });
 }
 
-// Initial Settings Load on Launch
+// Initial hydration
 loadSavedSettings();
+ipcRenderer.send('request-initial-data');

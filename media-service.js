@@ -9,6 +9,8 @@ class MediaService extends EventEmitter {
         super();
         this.psProcess = null;
         this.isReady = false;
+        this.cachedThumbnail = '';
+        this.lastTrackKey = '';
         this.currentMedia = {
             success: false,
             title: 'No media playing',
@@ -17,7 +19,8 @@ class MediaService extends EventEmitter {
             source: '',
             status: 'Stopped',
             position: 0,
-            duration: 0
+            duration: 0,
+            thumbnail: ''
         };
         this.initDaemon();
     }
@@ -42,6 +45,9 @@ class MediaService extends EventEmitter {
         }
 
         this.psProcess = spawn('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', scriptPath]);
+        if (this.psProcess.stdin) {
+            this.psProcess.stdin.on('error', () => {});
+        }
 
         let buffer = '';
 
@@ -60,6 +66,19 @@ class MediaService extends EventEmitter {
                 } else if (trimmed.startsWith('{') && trimmed.endsWith('}')) {
                     try {
                         const data = JSON.parse(trimmed);
+                        if (data.thumbnail === '__KEEP__') {
+                            data.thumbnail = this.cachedThumbnail;
+                        } else {
+                            this.cachedThumbnail = data.thumbnail || '';
+                        }
+                        if (data.trackKey && data.trackKey !== this.lastTrackKey) {
+                            this.lastTrackKey = data.trackKey;
+                            this.emit('track-changed', data);
+                        } else if (!data.success && this.lastTrackKey) {
+                            this.lastTrackKey = '';
+                            this.cachedThumbnail = '';
+                            this.emit('track-changed', data);
+                        }
                         this.currentMedia = data;
                         this.emit('update', data);
                     } catch (e) {}
@@ -98,14 +117,17 @@ class MediaService extends EventEmitter {
 
     playPause() {
         this.sendCommand('playpause');
+        setTimeout(() => this.requestStatus(), 250);
     }
 
     next() {
         this.sendCommand('next');
+        setTimeout(() => this.requestStatus(), 300);
     }
 
     previous() {
         this.sendCommand('prev');
+        setTimeout(() => this.requestStatus(), 300);
     }
 
     volumeUp() {
@@ -123,6 +145,7 @@ class MediaService extends EventEmitter {
     seek(seconds) {
         if (typeof seconds === 'number') {
             this.sendCommand(`seek:${seconds}`);
+            setTimeout(() => this.requestStatus(), 250);
         }
     }
 

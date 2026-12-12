@@ -1,7 +1,7 @@
 {
   "name": "dynamic-island-windows",
-  "version": "1.0.2",
-  "description": "Ultra-sleek Dynamic Island for Windows with Animated Robo Eyes, Universal Media Controls & Live System Metrics",
+  "version": "1.0.3",
+  "description": "Soft-luxury Dynamic Island for Windows with Animated Robo Eyes, Live Synced Lyrics, YouTube Thumbnail Artwork, Charging Wattage & Connectivity Animations",
   "main": "main.js",
   "scripts": {
     "start": "electron .",

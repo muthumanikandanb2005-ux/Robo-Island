@@ -2,9 +2,18 @@ const fs = require('fs');
 const path = require('path');
 const { app } = require('electron');
 
+const LEGACY_NEON_TO_SOFT = {
+    '#00f0ff': '#93c5fd',
+    '#00ff88': '#86efac',
+    '#ffe600': '#fde68a',
+    '#ff007f': '#f9a8d4',
+    '#b026ff': '#c4b5fd',
+    '#ffffff': '#e2e8f0'
+};
+
 const DEFAULT_SETTINGS = {
     mood: 'neutral',
-    eyeColor: '#00f0ff',
+    eyeColor: '#93c5fd',
     rainbowMode: false,
     followMouse: true,
     autohideVideo: false,
@@ -16,13 +25,19 @@ const DEFAULT_SETTINGS = {
     visualizerMode: 'wave',
     volume: 100,
     pomodoroMinutes: 25,
-    alwaysOnTop: true
+    alwaysOnTop: true,
+    showLyrics: true,
+    hardwareAlerts: true
 };
 
 class SettingsService {
     constructor() {
         this.settingsPath = this.getStoragePath();
-        this.settings = Object.assign({}, DEFAULT_SETTINGS, this.load());
+        const loaded = this.load();
+        if (loaded.eyeColor && LEGACY_NEON_TO_SOFT[loaded.eyeColor.toLowerCase()]) {
+            loaded.eyeColor = LEGACY_NEON_TO_SOFT[loaded.eyeColor.toLowerCase()];
+        }
+        this.settings = Object.assign({}, DEFAULT_SETTINGS, loaded);
     }
 
     getStoragePath() {
