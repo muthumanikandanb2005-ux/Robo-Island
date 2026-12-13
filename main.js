@@ -45,9 +45,9 @@ let lyricsFetchDurationZero = false;
 
 // Geometry configuration: Compact eyes pill, Live Hardware Activity Pill, and Spacious Soft Dashboard
 const SIZES = {
-    collapsed: { width: 116, height: 34, y: 4 },
-    activity: { width: 320, height: 56, y: 6 },
-    expanded: { width: 590, height: 430, y: 8 }
+    collapsed: { width: 110, height: 30, y: 4 },
+    activity: { width: 300, height: 46, y: 6 },
+    expanded: { width: 548, height: 268, y: 8 }
 };
 
 let cachedDisplayBounds = { width: 1920, height: 1080 };

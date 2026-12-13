@@ -4,8 +4,8 @@ const fs = require('fs');
 
 app.whenReady().then(async () => {
     const win = new BrowserWindow({
-        width: 630,
-        height: 470,
+        width: 590,
+        height: 310,
         show: true,
         frame: false,
         backgroundColor: '#040507',
@@ -46,7 +46,7 @@ app.whenReady().then(async () => {
         (() => {
             const style = document.createElement('style');
             style.textContent = \`
-                * { transition: none !important; animation: none !important; }
+                * { transition: none !important; animation: none !important; pointer-events: none !important; }
                 body {
                     background: #040507 !important;
                     display: flex !important;
@@ -63,6 +63,10 @@ app.whenReady().then(async () => {
 
             // Media + Album Thumbnail + Synced Lyrics
             document.getElementById('track-title').textContent = 'Blinding Lights';
+            const lChip = document.getElementById('lyrics-track-chip');
+            if (lChip) lChip.textContent = 'Blinding Lights';
+            const lPlay = document.getElementById('btn-lyrics-playpause');
+            if (lPlay) lPlay.textContent = 'Pause';
             document.getElementById('track-artist').textContent = 'The Weeknd • After Hours';
             document.getElementById('time-current').textContent = '1:18';
             document.getElementById('time-total').textContent = '3:20';
@@ -142,8 +146,8 @@ app.whenReady().then(async () => {
             // Expand Island Container
             const c = document.getElementById('island-container');
             c.className = 'island expanded';
-            c.style.width = '590px';
-            c.style.height = '430px';
+            c.style.width = '548px';
+            c.style.height = '268px';
             document.getElementById('collapsed-view').style.display = 'none';
             const exp = document.getElementById('expanded-view');
             exp.style.display = 'flex';
@@ -171,6 +175,7 @@ app.whenReady().then(async () => {
     const containerBounds = await getBounds('#island-container');
     const tabsToCapture = [
         { tabId: 'tab-media', file: 'screenshot-1-media.png' },
+        { tabId: 'tab-lyrics', file: 'screenshot-7-lyrics.png' },
         { tabId: 'tab-stats', file: 'screenshot-2-stats.png' },
         { tabId: 'tab-apps', file: 'screenshot-3-apps.png' },
         { tabId: 'tab-robo', file: 'screenshot-4-robolab.png' },
@@ -203,8 +208,8 @@ app.whenReady().then(async () => {
         (() => {
             const c = document.getElementById('island-container');
             c.className = 'island collapsed';
-            c.style.width = '116px';
-            c.style.height = '34px';
+            c.style.width = '110px';
+            c.style.height = '30px';
             c.style.background = '#0a0b0e';
             c.style.border = '1px solid rgba(255,255,255,0.12)';
             c.style.borderRadius = '9999px';
@@ -229,9 +234,9 @@ app.whenReady().then(async () => {
         (() => {
             const c = document.getElementById('island-container');
             c.className = 'island activity-mode';
-            c.style.width = '320px';
-            c.style.height = '54px';
-            c.style.padding = '0 14px';
+            c.style.width = '300px';
+            c.style.height = '46px';
+            c.style.padding = '0 12px';
             document.getElementById('collapsed-view').style.display = 'none';
             const act = document.getElementById('activity-pill-view');
             act.style.display = 'flex';

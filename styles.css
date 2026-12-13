@@ -73,7 +73,7 @@ body {
     border: none !important;
     box-shadow: none !important;
     border-radius: 9999px;
-    height: 34px;
+    height: 30px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -132,8 +132,8 @@ body {
     border: 1px solid var(--border-control) !important;
     border-radius: 9999px !important;
     box-shadow: none !important;
-    height: 54px !important;
-    padding: 0 14px;
+    height: 46px !important;
+    padding: 0 12px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -157,8 +157,8 @@ body {
 
 .activity-visual {
     position: relative;
-    width: 28px;
-    height: 28px;
+    width: 24px;
+    height: 24px;
     border-radius: 50%;
     display: flex;
     align-items: center;
@@ -324,9 +324,9 @@ body {
     background: var(--bg-island) !important;
     border: 1px solid var(--border-control);
     box-shadow: none;
-    border-radius: 24px;
+    border-radius: 26px;
     height: 100%;
-    padding: 12px 16px;
+    padding: 8px 14px;
     display: flex;
     flex-direction: column;
 }
@@ -408,7 +408,7 @@ body {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding-bottom: 10px;
+    padding-bottom: 5px;
     border-bottom: 1px solid var(--border-hairline);
     flex-shrink: 0;
 }
@@ -416,15 +416,21 @@ body {
 .header-left {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
 }
 
 .app-logo-badge {
-    width: 30px;
-    height: 30px;
-    border-radius: 8px;
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
     border: 1px solid var(--border-hairline);
     flex-shrink: 0;
+}
+
+#large-eyes-canvas {
+    width: 82px;
+    height: 29px;
+    display: block;
 }
 
 .robo-avatar-wrapper {
@@ -439,18 +445,18 @@ body {
 .robot-status-text {
     display: flex;
     flex-direction: column;
-    gap: 1px;
+    gap: 0px;
 }
 
 .robot-name {
-    font-size: 13px;
+    font-size: 12px;
     font-weight: 600;
     color: var(--text-primary);
     letter-spacing: 0.2px;
 }
 
 .robot-status-pill {
-    font-size: 10px;
+    font-size: 9.5px;
     color: var(--soft-sky);
     font-weight: 500;
 }
@@ -467,12 +473,12 @@ body {
     gap: 4px;
     background: var(--bg-subtle);
     border: 1px solid var(--border-hairline);
-    padding: 3px 8px;
+    padding: 2px 7px;
     border-radius: 999px;
-    font-size: 10px;
+    font-size: 9.5px;
     font-weight: 600;
     color: var(--text-secondary);
-    max-width: 132px;
+    max-width: 126px;
 }
 
 #hw-conn-label {
@@ -493,9 +499,9 @@ body {
     gap: 4px;
     background: var(--bg-subtle);
     border: 1px solid var(--border-hairline);
-    padding: 3px 8px;
+    padding: 2px 7px;
     border-radius: 999px;
-    font-size: 11px;
+    font-size: 10px;
     font-weight: 600;
     color: var(--text-primary);
     font-variant-numeric: tabular-nums;
@@ -526,8 +532,8 @@ body {
     background: var(--bg-subtle);
     border: 1px solid var(--border-hairline);
     color: var(--text-secondary);
-    width: 28px;
-    height: 28px;
+    width: 24px;
+    height: 24px;
     border-radius: 50%;
     display: flex;
     align-items: center;
@@ -556,8 +562,8 @@ body {
 .island-nav {
     display: flex;
     align-items: center;
-    gap: 6px;
-    padding: 8px 0;
+    gap: 4px;
+    padding: 4px 0 5px;
     flex-shrink: 0;
     overflow-x: auto;
 }
@@ -569,12 +575,12 @@ body {
     border: 1px solid var(--border-hairline);
     color: var(--text-secondary);
     border-radius: 999px;
-    padding: 5px 12px;
-    font-size: 11px;
+    padding: 3px 9px;
+    font-size: 10.5px;
     font-weight: 600;
     display: flex;
     align-items: center;
-    gap: 5px;
+    gap: 4px;
     cursor: pointer;
     transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
     white-space: nowrap;
@@ -626,57 +632,61 @@ body {
     100% { opacity: 1; transform: translateY(0); }
 }
 
-/* ================= TAB 1: MEDIA PLAYER, ALBUM THUMBNAIL & SYNCED LYRICS ================= */
+/* ================= TAB 1: DEDICATED MUSIC PLAYER ================= */
 .media-layout-wrapper {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    justify-content: space-between;
+    gap: 5px;
     height: 100%;
 }
 
 .media-card {
+    flex: 1;
     display: flex;
     gap: 12px;
     background: var(--bg-surface);
     border: 1px solid var(--border-hairline);
-    border-radius: 16px;
+    border-radius: 14px;
     padding: 8px 12px;
     align-items: center;
-    flex-shrink: 0;
+    min-height: 0;
     transition: all 0.22s var(--ease-board);
 }
 
-/* Theater mode collapses top media card compactly so lyrics expand comfortably */
-.media-layout-wrapper.theater-lyrics .media-card {
-    padding: 8px 12px;
-}
-.media-layout-wrapper.theater-lyrics .media-artwork-frame {
-    width: 48px;
-    height: 48px;
+.music-footer-strip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-hairline);
     border-radius: 10px;
+    padding: 4px 10px;
+    flex-shrink: 0;
 }
-.media-layout-wrapper.theater-lyrics .vinyl-disc {
-    width: 44px;
-    height: 44px;
-}
-.media-layout-wrapper.theater-lyrics .media-wave-canvas,
-.media-layout-wrapper.theater-lyrics .media-controls-row {
-    display: none;
+
+.music-footer-hint {
+    font-size: 9.5px;
+    color: var(--text-tertiary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .media-art-container {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 6px;
-    width: 92px;
+    gap: 4px;
+    width: 78px;
     flex-shrink: 0;
 }
 
 .media-artwork-frame {
-    width: 88px;
-    height: 88px;
-    border-radius: 14px;
+    width: 76px;
+    height: 76px;
+    border-radius: 12px;
     background: var(--bg-elevated);
     border: 1px solid var(--border-control);
     overflow: hidden;
@@ -697,8 +707,8 @@ body {
 }
 
 .vinyl-disc {
-    width: 70px;
-    height: 70px;
+    width: 60px;
+    height: 60px;
     border-radius: 50%;
     background: radial-gradient(circle, #222632 32%, #13151d 68%, #0b0c10 100%);
     box-shadow: none;
@@ -742,13 +752,15 @@ body {
 
 .media-wave-canvas {
     border-radius: 4px;
+    width: 76px;
+    height: 14px;
 }
 
 .media-details {
     flex: 1;
     display: flex;
     flex-direction: column;
-    gap: 5px;
+    gap: 3px;
     min-width: 0;
 }
 
@@ -812,7 +824,7 @@ body {
 }
 
 .track-title {
-    font-size: 14px;
+    font-size: 13px;
     font-weight: 600;
     color: var(--text-primary);
     white-space: nowrap;
@@ -821,7 +833,7 @@ body {
 }
 
 .track-artist {
-    font-size: 11px;
+    font-size: 10.5px;
     color: var(--text-secondary);
     font-weight: 500;
     white-space: nowrap;
@@ -848,7 +860,7 @@ body {
 
 .timeline-bar-bg {
     flex: 1;
-    height: 6px;
+    height: 5px;
     background: rgba(255, 255, 255, 0.1);
     border-radius: 999px;
     position: relative;
@@ -869,7 +881,7 @@ body {
 
 .timeline-bar-bg:hover,
 .timeline-bar-bg.scrubbing {
-    height: 8px;
+    height: 7px;
     background: rgba(255, 255, 255, 0.16);
 }
 
@@ -956,13 +968,13 @@ body {
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    margin-top: 4px;
+    margin-top: 2px;
 }
 
 .playback-transport {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 5px;
 }
 
 .media-ctrl-btn {
@@ -970,8 +982,8 @@ body {
     border: 1px solid var(--border-hairline);
     color: var(--text-primary);
     border-radius: 50%;
-    width: 30px;
-    height: 30px;
+    width: 26px;
+    height: 26px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -990,8 +1002,8 @@ body {
 }
 
 .media-ctrl-btn.play-main-btn {
-    width: 36px;
-    height: 36px;
+    width: 31px;
+    height: 31px;
     background: var(--text-primary);
     color: var(--bg-island);
     border: none;
@@ -1042,20 +1054,19 @@ body {
 }
 
 .media-ctrl-btn.mini-btn {
-    width: 24px;
-    height: 24px;
-    font-size: 11px;
+    width: 22px;
+    height: 22px;
+    font-size: 10.5px;
     font-weight: 600;
 }
 
-/* ================= LIVE SYNCED LYRICS CARD ================= */
-.lyrics-card {
-    flex: 1;
-    min-height: 132px;
-    background: var(--bg-surface);
-    border: 1px solid var(--border-hairline);
-    border-radius: 16px;
-    padding: 8px 12px;
+/* ================= TAB 2: DEDICATED APPLE-STYLE SYNCED LYRICS (NO BOXES) ================= */
+.lyrics-panel-shell {
+    height: 100%;
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    padding: 2px 4px;
     display: flex;
     flex-direction: column;
     gap: 4px;
@@ -1066,6 +1077,9 @@ body {
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 8px;
+    padding-bottom: 5px;
+    border-bottom: 1px solid var(--border-hairline);
     flex-shrink: 0;
 }
 
@@ -1073,14 +1087,28 @@ body {
     display: flex;
     align-items: center;
     gap: 6px;
+    min-width: 0;
 }
 
-.lyrics-title {
+.lyrics-track-chip {
     font-size: 11px;
     font-weight: 600;
-    color: var(--text-secondary);
-    text-transform: uppercase;
-    letter-spacing: 0.4px;
+    color: var(--text-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 195px;
+}
+
+.lyrics-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+.lyrics-header-actions .lyrics-mode-btn {
+    margin-left: 0;
 }
 
 .lyrics-badge {
@@ -1088,6 +1116,7 @@ body {
     font-weight: 600;
     padding: 2px 7px;
     border-radius: 999px;
+    flex-shrink: 0;
 }
 
 .lyrics-sync-nudger {
@@ -1183,13 +1212,15 @@ body {
     position: relative;
     flex: 1;
     overflow-y: auto;
-    padding: 6px 2px 10px;
+    padding: 8px 4px 12px;
     display: flex;
     flex-direction: column;
-    gap: 3px;
+    gap: 4px;
     scroll-behavior: smooth;
-    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 5%, #000 92%, transparent 100%);
-    mask-image: linear-gradient(to bottom, transparent 0%, #000 5%, #000 92%, transparent 100%);
+    background: transparent;
+    border: none;
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 6%, #000 92%, transparent 100%);
+    mask-image: linear-gradient(to bottom, transparent 0%, #000 6%, #000 92%, transparent 100%);
 }
 
 .lyrics-scroll-area::-webkit-scrollbar { display: none; }
@@ -1198,27 +1229,26 @@ body {
     font-size: 12px;
     color: var(--text-tertiary);
     text-align: center;
-    padding: 20px 10px;
+    padding: 36px 12px;
     line-height: 1.5;
 }
 
-/* Apple Music–style Editorial Lyrics with Subtle Depth Blur (Zero Glow) */
+/* Apple Music–style Pure Typographic Lyrics (Zero Boxes, Zero Glow) */
 .lyric-line {
-    font-size: 12.5px;
+    font-size: 13px;
     font-weight: 600;
     line-height: 1.48;
-    color: var(--text-secondary);
-    padding: 4px 8px;
-    border-radius: 8px;
-    border-left: 2.5px solid transparent;
+    color: rgba(203, 213, 225, 0.68);
+    padding: 4px 4px;
+    border-radius: 0;
+    border: none;
+    background: transparent !important;
     opacity: 0.72;
     filter: blur(0px);
     transform-origin: left center;
     transition: opacity 0.32s var(--ease-board),
                 filter 0.32s var(--ease-board),
                 transform 0.32s var(--ease-board),
-                background-color 0.24s ease,
-                border-color 0.24s ease,
                 color 0.24s ease;
 }
 
@@ -1227,91 +1257,79 @@ body {
 }
 
 .lyric-line.past {
-    opacity: 0.48;
+    opacity: 0.44;
 }
 
 .lyric-line.dist-1 {
-    opacity: 0.62;
+    opacity: 0.56;
     filter: blur(0.45px);
 }
 
 .lyric-line.past.dist-1 {
-    opacity: 0.54;
+    opacity: 0.50;
     filter: blur(0.45px);
 }
 
 .lyric-line.dist-2 {
-    opacity: 0.44;
-    filter: blur(0.85px);
+    opacity: 0.38;
+    filter: blur(0.95px);
 }
 
 .lyric-line.dist-3 {
-    opacity: 0.30;
-    filter: blur(1.25px);
+    opacity: 0.24;
+    filter: blur(1.4px);
 }
 
 .lyric-line.synced-clickable:hover {
     opacity: 0.96 !important;
     filter: blur(0px) !important;
-    color: var(--text-primary);
-    background: rgba(255, 255, 255, 0.04);
+    color: #ffffff;
+    background: transparent !important;
 }
 
 .lyric-line.up-next {
     color: var(--soft-sky);
     font-weight: 700;
+    font-size: 14px;
     opacity: 1 !important;
     filter: blur(0px) !important;
-    background: rgba(147, 197, 253, 0.08);
-    border-left-color: rgba(147, 197, 253, 0.65);
+    background: transparent !important;
+    border: none !important;
     transition: opacity 0.14s ease,
                 filter 0.08s ease,
-                background-color 0.16s ease,
-                border-color 0.16s ease,
                 color 0.14s ease;
 }
 
 .lyric-line.active {
-    color: #f8fafc;
-    font-weight: 700;
-    font-size: 13.5px;
+    color: #ffffff;
+    font-weight: 800;
+    font-size: 15.5px;
     opacity: 1 !important;
     filter: blur(0px) !important;
-    transform: translateX(2px) scale(1.015);
-    background: rgba(147, 197, 253, 0.14);
-    border-left-color: var(--soft-sky);
+    transform: translateX(3px) scale(1.02);
+    background: transparent !important;
+    border: none !important;
     transition: opacity 0.14s ease,
                 filter 0.08s ease,
                 transform 0.22s var(--ease-board),
-                background-color 0.16s ease,
-                border-color 0.16s ease,
                 color 0.14s ease;
 }
 
-.media-layout-wrapper.theater-lyrics .lyric-line {
-    font-size: 13.5px;
-    padding: 5px 8px;
-}
-
-.media-layout-wrapper.theater-lyrics .lyric-line.active {
-    font-size: 15px;
-}
-
-/* ================= TAB 2: STATS ================= */
+/* ================= TAB 3: STATS ================= */
 .stats-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 8px;
+    gap: 5px;
 }
 
 .stat-card {
     background: var(--bg-surface);
     border: 1px solid var(--border-hairline);
-    border-radius: 14px;
-    padding: 10px 12px;
+    border-radius: 12px;
+    padding: 6px 10px;
     display: flex;
     flex-direction: column;
-    gap: 5px;
+    gap: 2px;
 }
 
 .stat-card.full-span { grid-column: span 2; }
@@ -1338,16 +1356,16 @@ body {
 }
 
 .stat-main-number {
-    font-size: 22px;
+    font-size: 18px;
     font-weight: 700;
     color: var(--text-primary);
-    line-height: 1.1;
-    margin: 2px 0;
+    line-height: 1.05;
+    margin: 1px 0;
     font-variant-numeric: tabular-nums;
 }
 
 .stat-unit {
-    font-size: 13px;
+    font-size: 12px;
     font-weight: 600;
     color: var(--text-secondary);
     margin-left: 2px;
@@ -1355,11 +1373,11 @@ body {
 
 .stat-bar-track {
     width: 100%;
-    height: 5px;
+    height: 4px;
     background: rgba(255, 255, 255, 0.07);
     border-radius: 999px;
     overflow: hidden;
-    margin: 2px 0;
+    margin: 1px 0;
 }
 
 .stat-bar-fill {
@@ -1456,9 +1474,17 @@ body {
 .process-list {
     display: flex;
     flex-direction: column;
-    gap: 6px;
-    max-height: 245px;
+    gap: 4px;
+    max-height: 146px;
     overflow-y: auto;
+    padding-right: 2px;
+}
+
+.process-list::-webkit-scrollbar { width: 3px; }
+.process-list::-webkit-scrollbar-track { background: transparent; }
+.process-list::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.14);
+    border-radius: 4px;
 }
 
 .proc-item {
@@ -1672,12 +1698,12 @@ input:checked + .slider:before {
 .tool-tile {
     background: var(--bg-surface);
     border: 1px solid var(--border-hairline);
-    border-radius: 10px;
-    padding: 7px 9px;
+    border-radius: 9px;
+    padding: 5px 7px;
     display: flex;
     flex-direction: row;
     align-items: center;
-    gap: 8px;
+    gap: 7px;
     cursor: pointer;
     transition: background 0.15s ease, border-color 0.15s ease;
     text-align: left;

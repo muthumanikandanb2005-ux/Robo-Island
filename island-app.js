@@ -39,13 +39,15 @@ const btnPin = document.getElementById('btn-pin');
 const btnCollapse = document.getElementById('btn-collapse');
 
 // Media & Lyrics DOM
-const mediaLayoutWrapper = document.getElementById('media-layout-wrapper');
 const mediaThumbImg = document.getElementById('media-thumb-img');
 const vinylDisc = document.getElementById('vinyl-disc');
 const mediaWaveCanvas = document.getElementById('media-wave-canvas');
 const mediaSourceBadge = document.getElementById('media-source-badge');
 const mediaStatusBadge = document.getElementById('media-status-badge');
-const btnLyricsTheater = document.getElementById('btn-lyrics-theater');
+const btnGotoLyrics = document.getElementById('btn-goto-lyrics');
+const btnBackToMusic = document.getElementById('btn-back-to-music');
+const btnLyricsPlayPause = document.getElementById('btn-lyrics-playpause');
+const lyricsTrackChip = document.getElementById('lyrics-track-chip');
 const trackTitle = document.getElementById('track-title');
 const trackArtist = document.getElementById('track-artist');
 const timeCurrent = document.getElementById('time-current');
@@ -142,7 +144,6 @@ let currentLyricsData = null;
 let timedLyricsCache = [];
 let activeLyricIndex = -1;
 let lyricsSyncOffset = 0;
-let isTheaterLyrics = false;
 
 // Hardware Banner Timer
 let expandedBannerTimer = null;
@@ -280,29 +281,39 @@ ipcRenderer.on('island-state-changed', (event, payload) => {
 // ==========================================
 // 3. TAB NAVIGATION
 // ==========================================
+function switchToTab(targetId) {
+    if (!targetId) return;
+    navTabs.forEach(t => t.classList.toggle('active', t.dataset.tab === targetId));
+    tabPanels.forEach(p => p.classList.toggle('active', p.id === targetId));
+    if (targetId === 'tab-lyrics' || targetId === 'tab-media') {
+        syncActiveLyricLine(getCurrentPlayPosition(), true);
+    }
+    if (targetId === 'tab-tools') updateClipboardPreview();
+    ipcRenderer.send('tab-changed', targetId);
+}
+
 navTabs.forEach(tab => {
-    tab.addEventListener('click', () => {
-        navTabs.forEach(t => t.classList.remove('active'));
-        tabPanels.forEach(p => p.classList.remove('active'));
-        tab.classList.add('active');
-        const targetId = tab.dataset.tab;
-        const targetPanel = document.getElementById(targetId);
-        if (targetPanel) targetPanel.classList.add('active');
-        if (targetId === 'tab-media') syncActiveLyricLine(getCurrentPlayPosition(), true);
-        if (targetId === 'tab-tools') updateClipboardPreview();
-        ipcRenderer.send('tab-changed', targetId);
-    });
+    tab.addEventListener('click', () => switchToTab(tab.dataset.tab));
 });
 
-if (btnLyricsTheater) {
-    btnLyricsTheater.addEventListener('click', () => {
-        isTheaterLyrics = !isTheaterLyrics;
-        btnLyricsTheater.classList.toggle('active', isTheaterLyrics);
-        btnLyricsTheater.textContent = isTheaterLyrics ? 'Show Player' : 'Lyrics Focus';
-        if (mediaLayoutWrapper) {
-            mediaLayoutWrapper.classList.toggle('theater-lyrics', isTheaterLyrics);
-        }
-        scheduleLyricScroll(true);
+if (btnGotoLyrics) {
+    btnGotoLyrics.addEventListener('click', (e) => {
+        e.stopPropagation();
+        switchToTab('tab-lyrics');
+    });
+}
+
+if (btnBackToMusic) {
+    btnBackToMusic.addEventListener('click', (e) => {
+        e.stopPropagation();
+        switchToTab('tab-media');
+    });
+}
+
+if (btnLyricsPlayPause) {
+    btnLyricsPlayPause.addEventListener('click', (e) => {
+        e.stopPropagation();
+        btnPlayPause.click();
     });
 }
 
@@ -690,6 +701,7 @@ function renderMedia(data) {
         pauseIcon.style.display = 'block';
         mediaStatusBadge.textContent = 'Playing';
         mediaStatusBadge.classList.add('playing');
+        if (btnLyricsPlayPause) btnLyricsPlayPause.textContent = 'Pause';
         if (isExpanded) startAudioWave();
     } else {
         vinylDisc.classList.remove('spinning');
@@ -697,11 +709,13 @@ function renderMedia(data) {
         pauseIcon.style.display = 'none';
         mediaStatusBadge.textContent = hasMedia ? 'Paused' : 'Idle';
         mediaStatusBadge.classList.remove('playing');
+        if (btnLyricsPlayPause) btnLyricsPlayPause.textContent = 'Play';
         stopAudioWave();
     }
 
     if (hasMedia) {
         trackTitle.textContent = data.title || 'Playing Media';
+        if (lyricsTrackChip) lyricsTrackChip.textContent = data.title || 'Live Lyrics';
         trackArtist.textContent = (data.artist || 'Unknown Artist') + (data.albumTitle ? ` • ${data.albumTitle}` : '');
 
         let sourceName = 'Media';
@@ -772,6 +786,7 @@ function renderMedia(data) {
         anchorTimestamp = performance.now();
         localDuration = 0;
         trackTitle.textContent = 'Ready for Media';
+        if (lyricsTrackChip) lyricsTrackChip.textContent = 'Live Lyrics';
         trackArtist.textContent = 'Play music on YouTube, Spotify, or any player';
         mediaSourceBadge.textContent = 'Idle';
         timelineProgress.classList.remove('streaming-pulse');
